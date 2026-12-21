@@ -435,12 +435,8 @@
         background: var(--blue);
         color: #fff;
       }
-      .day-cell.past .day-num, .day-cell.past .day-marks, .day-cell.past .day-menus {
+      .day-cell.past .day-num, .day-cell.past .day-meals {
         opacity: 0.4;
-      }
-      .day-marks {
-        display: flex;
-        gap: 3px;
       }
       .mark {
         display: inline-flex;
@@ -465,17 +461,6 @@
       .mark.none {
         visibility: hidden;
       }
-      .day-marks .mark {
-        width: 19px;
-        height: 24px;
-        font-size: 12px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: background-color 0.15s, transform 0.1s;
-      }
-      .day-marks .mark:not(:disabled):active {
-        transform: scale(0.9);
-      }
       .mark.locked {
         cursor: default;
         opacity: 0.45;
@@ -486,8 +471,73 @@
       .day-num {
         cursor: pointer;
       }
-      .day-menus {
-        display: none;
+      /* マス内の朝・夕（メニュー名つき） */
+      .day-meals {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        padding: 0 2px;
+      }
+      .meal-chip {
+        display: flex;
+        align-items: flex-start;
+        gap: 3px;
+        width: 100%;
+        padding: 2px;
+        border-radius: 6px;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s, transform 0.1s;
+      }
+      .meal-chip.on {
+        background: rgba(52, 199, 89, 0.16);
+      }
+      .meal-chip:not(:disabled):active {
+        transform: scale(0.96);
+      }
+      .meal-chip:disabled {
+        cursor: default;
+      }
+      .meal-chip.none {
+        visibility: hidden;
+      }
+      .meal-chip.locked {
+        opacity: 0.5;
+      }
+      .meal-chip.saving {
+        opacity: 0.6;
+      }
+      .meal-chip .mark {
+        width: 16px;
+        height: 16px;
+        font-size: 10px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .meal-chip .mark.locked, .meal-chip .mark.saving {
+        opacity: 1;
+      }
+      .chip-menu {
+        flex: 1;
+        min-width: 0;
+        font-size: 9.5px;
+        line-height: 1.25;
+        color: var(--label-2);
+        word-break: break-all;
+        padding-top: 1px;
+      }
+      .meal-chip.on .chip-menu {
+        color: var(--label);
+      }
+      @media (max-width: 380px) {
+        .meal-chip {
+          flex-direction: column;
+          align-items: center;
+        }
+        .chip-menu {
+          text-align: center;
+        }
       }
       .legend {
         display: flex;
@@ -537,6 +587,32 @@
           line-height: 28px;
           font-size: 15px;
         }
+        .day-meals {
+          padding: 0;
+          gap: 4px;
+        }
+        .meal-chip {
+          gap: 6px;
+          padding: 4px 6px;
+          background: var(--card);
+        }
+        .meal-chip.on {
+          background: rgba(52, 199, 89, 0.18);
+        }
+        .meal-chip:not(:disabled):hover {
+          box-shadow: inset 0 0 0 1px var(--label-3);
+        }
+        .meal-chip .mark {
+          width: 18px;
+          height: 18px;
+          font-size: 11px;
+        }
+        .chip-menu {
+          font-size: 12px;
+          line-height: 1.35;
+          word-break: normal;
+          overflow-wrap: anywhere;
+        }
         .day-cell.selected .day-num {
           background: transparent;
           color: inherit;
@@ -544,74 +620,6 @@
         .day-cell.selected.today .day-num, .day-cell.today .day-num {
           background: var(--blue);
           color: #fff;
-        }
-        .day-marks {
-          display: none;
-        }
-        .day-menus {
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
-        .day-menu {
-          font-size: 11px;
-          line-height: 1.3;
-          padding: 2px 5px;
-          border-radius: 4px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          color: var(--label-2);
-          background: var(--card);
-        }
-        .day-menu {
-          display: flex;
-          align-items: center;
-          text-align: left;
-          width: 100%;
-          cursor: pointer;
-        }
-        .day-menu:not(:disabled):hover {
-          box-shadow: inset 0 0 0 1px var(--label-3);
-        }
-        .day-menu:disabled {
-          cursor: default;
-        }
-        .day-menu.locked {
-          opacity: 0.55;
-        }
-        .day-menu.saving {
-          opacity: 0.6;
-        }
-        .day-menu .check {
-          flex-shrink: 0;
-          width: 12px;
-          height: 12px;
-          margin-right: 5px;
-          border-radius: 50%;
-          box-shadow: inset 0 0 0 1.5px var(--label-3);
-        }
-        .day-menu.on .check {
-          background: var(--green);
-          box-shadow: none;
-        }
-        .day-menu .menu-name {
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .day-menu b {
-          margin-right: 4px;
-          font-weight: 600;
-        }
-        .day-menu.on {
-          background: rgba(52, 199, 89, 0.18);
-          color: var(--label);
-          font-weight: 500;
-        }
-        .day-menu.none {
-          display: none;
         }
       }
 
@@ -993,38 +1001,28 @@
                     :aria-label="formatDayLabel(date) + 'のメニューを見る'"
                     :aria-pressed="date === selectedDate"
                     @click="selectedDate = date">{{ getDayFromDate(date) }}</button>
-                  <!-- スマホ：朝・夕を直接タップで予約／取消 -->
-                  <span class="day-marks">
-                    <button
-                      type="button"
-                      v-for="meal in mealTypes"
-                      :key="meal.key"
-                      class="mark"
-                      :class="markClass(date, meal.key)"
-                      :disabled="!canToggle(date, meal.key)"
-                      :aria-pressed="isReserved(date, meal.key)"
-                      :aria-label="formatDayLabel(date) + ' ' + meal.label"
-                      @click="toggleMeal(date, meal.key)">{{ meal.label.charAt(0) }}</button>
-                  </span>
-                  <!-- PC：メニュー名ごとクリックで予約／取消 -->
-                  <span class="day-menus">
+                  <!-- 朝・夕：タップで予約／取消（メニュー名は省略せず表示） -->
+                  <span class="day-meals">
                     <button
                       type="button"
                       v-for="meal in mealTypes"
                       :key="'m-' + meal.key"
-                      class="day-menu"
+                      class="meal-chip"
                       :class="markClass(date, meal.key)"
                       :disabled="!canToggle(date, meal.key)"
                       :aria-pressed="isReserved(date, meal.key)"
                       :aria-label="formatDayLabel(date) + ' ' + meal.label"
-                      @click="toggleMeal(date, meal.key)"><span class="check" aria-hidden="true"></span><b>{{ meal.label.charAt(0) }}</b><span class="menu-name">{{ getMeal(date, meal.key) && getMeal(date, meal.key).menu_name ? getMeal(date, meal.key).menu_name : '—' }}</span></button>
+                      @click="toggleMeal(date, meal.key)">
+                      <span class="mark" :class="markClass(date, meal.key)">{{ meal.label.charAt(0) }}</span>
+                      <span class="chip-menu" v-if="getMeal(date, meal.key) && getMeal(date, meal.key).menu_name">{{ getMeal(date, meal.key).menu_name }}</span>
+                    </button>
                   </span>
                 </div>
               </div>
               <div class="group-footer legend">
                 <span><span class="mark on">朝</span>予約済み</span>
                 <span><span class="mark off">朝</span>未予約</span>
-                <span>「朝」「夕」をタップで予約・取消。日付をタップするとメニューを表示します。</span>
+                <span>「朝」「夕」の欄をタップで予約・取消。日付をタップするとカロリーなどの詳細を表示します。</span>
               </div>
             </section>
 
