@@ -8,7 +8,12 @@ function doGet(e) {
   template.hasPathParam = hasParam;
   template.pathParams = JSON.stringify(params);
   
-  return template.evaluate().setTitle("泉州会館 食事予約");
+  // GASのWebアプリはiframe内に表示されるため、index.html の viewport は効かない。
+  // 外側のページに viewport を指定しないと、iPhoneではPC幅で縮小表示されて文字やボタンが小さくなる。
+  return template
+    .evaluate()
+    .setTitle("泉州会館 食事予約")
+    .addMetaTag("viewport", "width=device-width, initial-scale=1, viewport-fit=cover");
 }
 
 const spreadsheetId = "17XAfgiRV7GqcVqrT_geEeKFQ8oKbdFMaOfWN0YM_9uk";
