@@ -4,979 +4,1206 @@
     <base target="_top">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>朝夕食予約システム</title>    
+    <title>朝夕食予約システム</title>
+    <meta name="theme-color" content="#f2f2f7">    
     <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
-    <style>      
+    <style>
+      :root {
+        --bg: #f2f2f7;
+        --card: #ffffff;
+        --label: #000000;
+        --label-2: rgba(60, 60, 67, 0.6);
+        --label-3: rgba(60, 60, 67, 0.3);
+        --separator: rgba(60, 60, 67, 0.29);
+        --fill: rgba(120, 120, 128, 0.16);
+        --fill-2: rgba(118, 118, 128, 0.12);
+        --blue: #007aff;
+        --green: #34c759;
+        --breakfast: #ff9500;
+        --breakfast-tint: rgba(255, 149, 0, 0.16);
+        --dinner: #5856d6;
+        --dinner-tint: rgba(88, 86, 214, 0.14);
+        --red: #ff3b30;
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --card: #1c1c1e;
+          --label: #ffffff;
+          --label-2: rgba(235, 235, 245, 0.6);
+          --label-3: rgba(235, 235, 245, 0.3);
+          --separator: rgba(84, 84, 88, 0.6);
+          --fill: rgba(120, 120, 128, 0.36);
+          --fill-2: rgba(118, 118, 128, 0.24);
+          --blue: #0a84ff;
+          --green: #30d158;
+          --breakfast: #ff9f0a;
+          --breakfast-tint: rgba(255, 159, 10, 0.22);
+          --dinner: #5e5ce6;
+          --dinner-tint: rgba(94, 92, 230, 0.28);
+          --red: #ff453a;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
       body {
-        font-family: 'Helvetica Neue', Arial, sans-serif;
         margin: 0;
-        padding: 10px;
-        background-color: #f5f5f5;
-        min-height: 100vh;
-        box-sizing: border-box;
+        background: var(--bg);
+        color: var(--label);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
       }
-      .container {
-        max-width: 1200px;
-        margin: 0 auto;
-        background-color: white;
-        padding: 15px;
-        border-radius: 8px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        box-sizing: border-box;
+      button, input, select, textarea {
+        font: inherit;
+        color: inherit;
       }
-      h1 {
-        color: #333;
-        margin-top: 0;
-        font-size: 1.8rem;
-        text-align: center;
-      }
-      h2.month-header {
-        color: #2c3e50;
-        text-align: center;
-        margin: 20px 0 15px;
-        font-size: 1.4rem;
-      }
-      .form-group {
-        margin-bottom: 15px;
-      }
-      label {
-        display: block;
-        margin-bottom: 5px;
-        font-weight: bold;
-        font-size: 0.95rem;
-      }
-      select {
-        width: 100%;
-        padding: 12px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        background-color: white;
-        font-size: 16px;
-        box-sizing: border-box;
-      }
-      
-      input[type="text"] {
-        padding: 12px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        font-size: 16px;
-        box-sizing: border-box;
-      }
-      
       button {
-        padding: 10px 15px;
-        background-color: #007bff;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 14px;
-      }
-      
-      button:hover {
-        background-color: #0056b3;
-      }
-      
-      button:disabled {
-        background-color: #ccc;
-        cursor: not-allowed;
-      }
-      .loading {
-        display: flex;
-        justify-content: center;
-        padding: 20px;
-        color: #666;
-      }
-      
-      /* カレンダースタイル */
-      .calendar {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 2px;
-        margin-bottom: 20px;
-      }
-      .weekday-header {
-        text-align: center;
-        font-weight: bold;
-        padding: 8px 4px;
-        background-color: #f0f0f0;
-        border-radius: 4px;
-        font-size: 0.9rem;
-      }
-      .calendar-cell {
-        min-height: 100px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        padding: 4px;
-        background-color: white;
-        font-size: 0.8rem;
-        overflow: hidden;
-      }
-      .empty-cell {
-        background-color: #f9f9f9;
-      }
-      .date-header {
-        font-weight: bold;
-        text-align: right;
-        border-bottom: 1px solid #eee;
-        padding-bottom: 2px;
-        margin-bottom: 4px;
-        font-size: 0.85rem;
-      }
-      .meal-section {
-        font-size: 0.75rem;
-      }
-      .meal-item {
-        margin-bottom: 4px;
-      }
-      .meal-title {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 2px;
-        flex-wrap: wrap;
-      }
-      .meal-checkbox {
-        margin: 0;
-        font-size: 0.7rem;
-      }
-      .menu {
-        font-size: 0.7rem;
-        color: #555;
-        padding-left: 2px;
-        word-wrap: break-word;
-        line-height: 1.2;
-      }
-      .calorie-info {
-        color: #777;
-        font-size: 0.65rem;
-        font-weight: normal;
-      }
-      .unavailable {
-        font-size: 0.7rem;
-        color: #999;
-      }
-      hr {
-        margin: 4px 0;
-        border: none;
-        border-top: 1px dotted #ddd;
-      }
-      .month-navigation {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin: 10px 0 20px;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-      .month-navigation button {
-        background-color: #4285f4;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        padding: 8px 15px;
-        cursor: pointer;
-        font-size: 0.9rem;
-        min-width: 80px;
-      }
-      .month-navigation button:hover {
-        background-color: #3367d6;
-      }
-      .calendar-container {
-        margin-top: 20px;
-      }
-      
-      /* 一括予約ボタン用スタイル */
-      .bulk-actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px;
-        margin-top: 8px;
-      }
-      .bulk-btn {
-        background-color: #4285f4;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        padding: 6px 10px;
-        font-size: 0.75rem;
-        cursor: pointer;
-        white-space: nowrap;
-        min-width: 60px;
-      }
-      .bulk-btn:hover {
-        background-color: #3367d6;
-      }
-      .bulk-btn.secondary {
-        background-color: #f1f1f1;
-        color: #333;
-        border: 1px solid #ddd;
-      }
-      .bulk-btn.secondary:hover {
-        background-color: #e1e1e1;
-      }
-      
-      /* 締切関連のスタイル */
-      .disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .deadline-notice {
-        font-size: 0.6rem;
-        color: #d32f2f;
-        margin-left: 2px;
-      }
-      
-      /* タブレット対応 */
-      @media (max-width: 768px) {
-        .container {
-          padding: 10px;
-        }
-        h1 {
-          font-size: 1.5rem;
-        }
-        .month-navigation {
-          flex-direction: column;
-          text-align: center;
-        }
-        .month-navigation > div {
-          order: -1;
-        }
-        .bulk-actions {
-          margin: 8px 0;
-          gap: 3px;
-        }
-        .bulk-btn {
-          font-size: 0.7rem;
-          padding: 5px 8px;
-        }
-        .calendar-cell {
-          min-height: 90px;
-          padding: 3px;
-        }
-        .date-header {
-          font-size: 0.8rem;
-        }
-        .meal-section {
-          font-size: 0.7rem;
-        }
-        .menu {
-          font-size: 0.65rem;
-        }
-        .calorie-info {
-          font-size: 0.6rem;
-        }
-      }
-      
-      /* モバイル対応 */
-      @media (max-width: 480px) {
-        body {
-          padding: 5px;
-        }
-        .container {
-          padding: 8px;
-          border-radius: 4px;
-        }
-        h1 {
-          font-size: 1.3rem;
-          margin-bottom: 15px;
-        }
-        select {
-          padding: 10px;
-          font-size: 16px; /* iOS Safari のズーム防止 */
-        }
-        .calendar {
-          gap: 1px;
-        }
-        .weekday-header {
-          padding: 6px 2px;
-          font-size: 0.8rem;
-        }
-        .calendar-cell {
-          min-height: 80px;
-          padding: 2px;
-          font-size: 0.7rem;
-        }
-        .date-header {
-          font-size: 0.75rem;
-          padding-bottom: 1px;
-          margin-bottom: 3px;
-        }
-        .meal-section {
-          font-size: 0.65rem;
-        }
-        .meal-item {
-          margin-bottom: 3px;
-        }
-        .meal-title {
-          margin-bottom: 1px;
-        }
-        .meal-checkbox {
-          font-size: 0.6rem;
-        }
-        .menu {
-          font-size: 0.6rem;
-          padding-left: 1px;
-          line-height: 1.1;
-        }
-        .calorie-info {
-          font-size: 0.55rem;
-        }
-        .unavailable {
-          font-size: 0.6rem;
-        }
-        .deadline-notice {
-          font-size: 0.55rem;
-          margin-left: 1px;
-        }
-        hr {
-          margin: 3px 0;
-        }
-        .bulk-btn {
-          font-size: 0.65rem;
-          padding: 4px 6px;
-          min-width: 50px;
-        }
-        .month-navigation button {
-          padding: 6px 12px;
-          font-size: 0.8rem;
-          min-width: 70px;
-        }
-        
-        /* 締切説明文の調整 */
-        .deadline-explanation {
-          font-size: 0.8rem !important;
-          padding: 0 5px !important;
-        }
-        .deadline-explanation p {
-          line-height: 1.3;
-        }
-        
-        /* 非常に小さな画面での調整 */
-        @media (max-width: 360px) {
-          .calendar-cell {
-            min-height: 70px;
-          }
-          .meal-title {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1px;
-          }
-          .meal-checkbox {
-            align-self: flex-end;
-          }
-        }
-      }
-      
-      /* 大きな画面での最適化 */
-      @media (min-width: 1200px) {
-        .calendar-cell {
-          min-height: 130px;
-          padding: 6px;
-        }
-        .meal-section {
-          font-size: 0.9rem;
-        }
-        .menu {
-          font-size: 0.8rem;
-        }
-        .date-header {
-          font-size: 0.9rem;
-        }
-      }
-
-      /* ヘッダー（タイトル＋お問い合わせボタン） */
-      .app-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 15px;
-      }
-      .app-header h1 {
-        margin: 0;
-        text-align: left;
-      }
-
-      /* お問い合わせボタンのスタイル */
-      .contact-button {
-        flex-shrink: 0;
-        background: #007bff;
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 14px;
-        white-space: nowrap;
-        transition: background 0.3s;
-      }
-
-      .contact-button:hover {
-        background: #0056b3;
-      }
-
-      /* モーダルのスタイル */
-      .modal {
-        display: none;
-        position: fixed;
-        z-index: 10000;
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0,0,0,0.5);
-      }
-
-      .modal.show {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .modal-content {
-        background-color: white;
-        padding: 30px;
-        border-radius: 10px;
-        width: 90%;
-        max-width: 500px;
-        position: relative;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-      }
-
-      .close {
-        position: absolute;
-        right: 15px;
-        top: 15px;
-        font-size: 24px;
-        cursor: pointer;
-        color: #999;
-      }
-
-      .close:hover {
-        color: #333;
-      }
-
-      .form-group-modal {
-        margin-bottom: 20px;
-      }
-
-      .form-group-modal label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: bold;
-        color: #333;
-      }
-
-      .form-group-modal select,
-      .form-group-modal textarea {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 5px;
-        font-size: 14px;
-        box-sizing: border-box;
-      }
-
-      .form-group-modal textarea {
-        min-height: 120px;
-        resize: vertical;
-      }
-
-      .modal-buttons {
-        display: flex;
-        gap: 10px;
-        justify-content: flex-end;
-      }
-
-      .modal-btn {
-        padding: 10px 20px;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 14px;
-      }
-
-      .modal-btn.primary {
-        background: #007bff;
-        color: white;
-      }
-
-      .modal-btn.primary:hover {
-        background: #0056b3;
-      }
-
-      .modal-btn.secondary {
-        background: #6c757d;
-        color: white;
-      }
-
-      .modal-btn.secondary:hover {
-        background: #545b62;
-      }
-
-      /* 追加のモーダルスタイル */
-      .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-      }
-
-      .modal-header h3 {
-        margin: 0;
-        color: #333;
-      }
-
-      .close-button {
         background: none;
         border: none;
-        font-size: 24px;
-        cursor: pointer;
-        color: #999;
         padding: 0;
-        width: 30px;
-        height: 30px;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+      }
+
+      /* ナビゲーションバー */
+      .nav-bar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(242, 242, 247, 0.8);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 0.5px solid transparent;
+        transition: border-color 0.2s;
+      }
+      @media (prefers-color-scheme: dark) {
+        .nav-bar { background: rgba(0, 0, 0, 0.75); }
+      }
+      .nav-bar.scrolled {
+        border-bottom-color: var(--separator);
+      }
+      .nav-bar-inner {
+        max-width: 680px;
+        margin: 0 auto;
+        height: 44px;
+        padding: 0 16px;
         display: flex;
         align-items: center;
-        justify-content: center;
-      }
-
-      .close-button:hover {
-        color: #333;
-      }
-
-      .form-actions {
-        display: flex;
-        gap: 10px;
         justify-content: flex-end;
-        margin-top: 20px;
+        position: relative;
+      }
+      .nav-bar-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-weight: 600;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      .nav-bar-title.visible {
+        opacity: 1;
+      }
+      .nav-bar-action {
+        color: var(--blue);
+        font-size: 17px;
+      }
+      .nav-bar-action:active, .text-button:active, .icon-button:active {
+        opacity: 0.4;
       }
 
-      .btn-primary, .btn-secondary {
-        padding: 10px 20px;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 14px;
+      .content {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 0 16px calc(40px + env(safe-area-inset-bottom));
+      }
+      .large-title {
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        margin: 4px 0 0;
+      }
+      .subtitle {
+        margin: 2px 0 0;
+        color: var(--label-2);
+        font-size: 15px;
       }
 
-      .btn-primary {
-        background: #007bff;
-        color: white;
+      /* グループ（インセット・グループ化リスト） */
+      .group {
+        margin-top: 24px;
+      }
+      .group-header {
+        padding: 0 16px 6px;
+        font-size: 13px;
+        color: var(--label-2);
+      }
+      .group-footer {
+        padding: 6px 16px 0;
+        font-size: 13px;
+        color: var(--label-2);
+        line-height: 1.4;
+      }
+      .card {
+        background: var(--card);
+        border-radius: var(--radius);
+        overflow: hidden;
       }
 
-      .btn-primary:hover {
-        background: #0056b3;
-      }
-
-      .btn-primary:disabled {
-        background: #ccc;
-        cursor: not-allowed;
-      }
-
-      .btn-secondary {
-        background: #6c757d;
-        color: white;
-      }
-
-      .btn-secondary:hover {
-        background: #545b62;
-      }
-
-      textarea {
+      /* 行 */
+      .row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 11px 16px;
         width: 100%;
-        padding: 12px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        font-family: inherit;
-        resize: vertical;
-        box-sizing: border-box;
+        text-align: left;
       }
-
-      input[type="email"], input[type="text"] {
-        width: 100%;
-        padding: 12px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        font-size: 16px;
-        box-sizing: border-box;
-      }
-
-      .loading-overlay {
+      .row + .row::before {
+        content: "";
         position: absolute;
         top: 0;
-        left: 0;
+        left: 16px;
         right: 0;
-        bottom: 0;
-        background: rgba(255,255,255,0.8);
+        border-top: 0.5px solid var(--separator);
+      }
+      .row-title {
+        flex-shrink: 0;
+      }
+      .row-title.muted {
+        color: var(--label-3);
+      }
+      .row-title.link {
+        color: var(--blue);
+      }
+      .row-subtitle {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--label-2);
+        line-height: 1.35;
+      }
+      .row-detail {
+        margin-left: auto;
+        color: var(--label-2);
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .row-trailing {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+      .row-button:active {
+        background: var(--fill-2);
+      }
+      .row-select, .row-input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        background: transparent;
+        text-align: right;
+        color: var(--label-2);
+        font-size: 17px;
+        padding: 0;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+        text-align-last: right;
+        cursor: pointer;
+      }
+      .row-input {
+        color: var(--label);
+        cursor: text;
+      }
+      .row-input::placeholder {
+        color: var(--label-3);
+      }
+      .row:focus-within {
+        background: transparent;
+      }
+
+      /* シェブロン */
+      .chevron {
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid var(--label-3);
+        border-bottom: 2px solid var(--label-3);
+        transform: rotate(-45deg);
+        flex-shrink: 0;
+        margin-right: 2px;
+      }
+      .chevron.left, .chevron.right {
+        width: 11px;
+        height: 11px;
+        border-color: var(--blue);
+        border-width: 2.5px;
+      }
+      .chevron.left {
+        transform: rotate(135deg);
+        margin: 0 0 0 4px;
+      }
+      .chevron.right {
+        transform: rotate(-45deg);
+        margin: 0 4px 0 0;
+      }
+
+      /* ボタン */
+      .text-button {
+        color: var(--blue);
+        font-size: 17px;
+      }
+      .text-button.bold {
+        font-weight: 600;
+      }
+      .text-button:disabled {
+        color: var(--label-3);
+      }
+      .icon-button {
+        width: 44px;
+        height: 44px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
+        border-radius: 50%;
+      }
+      .pill {
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill.tinted {
+        background: rgba(0, 122, 255, 0.12);
+        color: var(--blue);
+      }
+      .pill.gray {
+        background: var(--fill-2);
+        color: var(--label);
+      }
+      .pill:active {
+        opacity: 0.6;
       }
 
-      /* 一括更新中ローディングオーバーレイ */
-      .bulk-loading-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: 10000;
+      /* 月の切り替え */
+      .month-switcher {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .month-label {
+        min-width: 140px;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .today-button {
+        position: absolute;
+        right: 0;
+        font-size: 15px;
+      }
+
+      /* 予約回数 */
+      .stats {
+        display: flex;
+        align-items: stretch;
+        padding: 14px 0;
+      }
+      .stat {
+        flex: 1;
+        text-align: center;
+      }
+      .stat-label {
+        font-size: 13px;
+        color: var(--label-2);
+      }
+      .stat-value {
+        margin-top: 2px;
+        font-size: 28px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat-unit {
+        margin-left: 2px;
+        font-size: 15px;
+        font-weight: 400;
+        color: var(--label-2);
+      }
+      .stat-label.meal-breakfast, .stat-label.meal-dinner {
+        color: var(--meal);
+        font-weight: 600;
+      }
+      .stat-divider {
+        width: 0.5px;
+        background: var(--separator);
+      }
+
+      /* 表示切り替え（セグメンテッドコントロール） */
+      .segmented {
+        display: flex;
+        margin: 12px auto 0;
+        max-width: 320px;
+        padding: 2px;
+        border-radius: 9px;
+        background: var(--fill-2);
+      }
+      .segmented button {
+        flex: 1;
+        padding: 6px 0;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background-color 0.2s, box-shadow 0.2s;
+      }
+      .segmented button.active {
+        background: var(--card);
+        font-weight: 600;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+      }
+      @media (prefers-color-scheme: dark) {
+        .segmented button.active { background: #636366; }
+      }
+
+      /* 表示モードごとの並び順 */
+      .month-content {
         display: flex;
         flex-direction: column;
-        justify-content: center;
+      }
+      .mode-calendar .order-calendar { order: 1; }
+      .mode-calendar .order-days { order: 2; }
+      .mode-calendar .order-stats { order: 3; }
+      .mode-calendar .order-bulk { order: 4; }
+      .mode-list .order-stats { order: 1; }
+      .mode-list .order-bulk { order: 2; }
+      .mode-list .order-days { order: 3; }
+
+      /* 月カレンダー */
+      .month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        padding: 8px 6px 10px;
+        row-gap: 2px;
+      }
+      .weekday {
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--label-2);
+        padding: 2px 0 6px;
+      }
+      .weekday.sun { color: var(--red); }
+      .weekday.sat { color: var(--blue); }
+      .day-cell {
+        display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 16px;
+        gap: 4px;
+        min-width: 0;
+        padding: 4px 0 6px;
+        border-radius: 10px;
+      }
+      .day-cell.empty {
+        pointer-events: none;
+      }
+      .day-num {
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        border-radius: 50%;
+        text-align: center;
+        font-size: 17px;
+        font-variant-numeric: tabular-nums;
+      }
+      .day-cell.sun .day-num { color: var(--red); }
+      .day-cell.sat .day-num { color: var(--blue); }
+      .day-cell.today .day-num {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .day-cell.selected .day-num {
+        background: var(--label);
+        color: var(--card);
+        font-weight: 600;
+      }
+      .day-cell.selected.today .day-num {
+        background: var(--blue);
+        color: #fff;
+      }
+      .day-cell.past .day-num, .day-cell.past .day-meals {
+        opacity: 0.4;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      /* 朝食＝朝日のオレンジ、夕食＝夕暮れのインディゴ */
+      .meal-breakfast {
+        --meal: var(--breakfast);
+        --meal-tint: var(--breakfast-tint);
+      }
+      .meal-dinner {
+        --meal: var(--dinner);
+        --meal-tint: var(--dinner-tint);
+      }
+      .mark.on {
+        background: var(--meal, var(--green));
+        color: #fff;
+      }
+      .mark.off {
+        background: transparent;
+        color: var(--label-3);
+        box-shadow: inset 0 0 0 1px var(--label-3);
+      }
+      .mark.none {
+        visibility: hidden;
+      }
+      .mark.locked {
+        cursor: default;
+        opacity: 0.45;
+      }
+      .mark.saving {
+        opacity: 0.6;
+      }
+      .day-num {
+        cursor: pointer;
+      }
+      /* マス内の朝・夕（メニュー名つき） */
+      .day-meals {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        padding: 0 2px;
+      }
+      .meal-chip {
+        display: flex;
+        align-items: flex-start;
+        gap: 3px;
+        width: 100%;
+        padding: 2px;
+        border-radius: 6px;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s, transform 0.1s;
+      }
+      .meal-chip.on {
+        background: var(--meal-tint);
+      }
+      .meal-chip:not(:disabled):active {
+        transform: scale(0.96);
+      }
+      .meal-chip:disabled {
+        cursor: default;
+      }
+      .meal-chip.none {
+        visibility: hidden;
+      }
+      .meal-chip.locked {
+        opacity: 0.5;
+      }
+      .meal-chip.saving {
+        opacity: 0.6;
+      }
+      .meal-chip .mark {
+        width: 16px;
+        height: 16px;
+        font-size: 10px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .meal-chip .mark.locked, .meal-chip .mark.saving {
+        opacity: 1;
+      }
+      .chip-menu {
+        flex: 1;
+        min-width: 0;
+        font-size: 9.5px;
+        line-height: 1.25;
+        color: var(--label-2);
+        word-break: break-all;
+        padding-top: 1px;
+      }
+      .meal-chip.on .chip-menu {
+        color: var(--label);
+      }
+      @media (max-width: 380px) {
+        .meal-chip {
+          flex-direction: column;
+          align-items: center;
+        }
+        .chip-menu {
+          text-align: center;
+        }
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+      }
+      .legend .mark {
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+      .legend > span:last-child {
+        flex-basis: 100%;
       }
 
-      .bulk-loading-spinner {
-        width: 48px;
-        height: 48px;
-        border: 5px solid rgba(255, 255, 255, 0.3);
-        border-top-color: #ffffff;
+      /* 広い画面ではマス目にメニュー名も表示 */
+      @media (min-width: 700px) {
+        .content {
+          max-width: 980px;
+        }
+        .nav-bar-inner {
+          max-width: 980px;
+        }
+        .month-grid {
+          padding: 10px;
+          gap: 4px;
+        }
+        .day-cell {
+          align-items: stretch;
+          min-height: 108px;
+          padding: 6px;
+          text-align: left;
+          background: var(--bg);
+        }
+        .day-cell.empty {
+          background: transparent;
+        }
+        .day-cell.selected {
+          box-shadow: inset 0 0 0 2px var(--label);
+        }
+        .day-cell.selected.today {
+          box-shadow: inset 0 0 0 2px var(--blue);
+        }
+        .day-num {
+          width: 28px;
+          height: 28px;
+          line-height: 28px;
+          font-size: 15px;
+        }
+        .day-meals {
+          padding: 0;
+          gap: 4px;
+        }
+        .meal-chip {
+          gap: 6px;
+          padding: 4px 6px;
+          background: var(--card);
+        }
+        .meal-chip.on {
+          background: var(--meal-tint);
+        }
+        .meal-chip:not(:disabled):hover {
+          box-shadow: inset 0 0 0 1px var(--label-3);
+        }
+        .meal-chip .mark {
+          width: 18px;
+          height: 18px;
+          font-size: 11px;
+        }
+        .chip-menu {
+          font-size: 12px;
+          line-height: 1.35;
+          word-break: normal;
+          overflow-wrap: anywhere;
+        }
+        .day-cell.selected .day-num {
+          background: transparent;
+          color: inherit;
+        }
+        .day-cell.selected.today .day-num, .day-cell.today .day-num {
+          background: var(--blue);
+          color: #fff;
+        }
+      }
+
+      /* 日ごとの予約 */
+      .group.day {
+        margin-top: 20px;
+      }
+      .day-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .group.day.sun .day-header {
+        color: var(--red);
+      }
+      .group.day.sat .day-header {
+        color: var(--blue);
+      }
+      .group.day.today .day-header {
+        color: var(--label);
+        font-weight: 600;
+      }
+      .today-tag {
+        background: var(--blue);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 1px 7px;
+      }
+      .group.day.past .card {
+        opacity: 0.55;
+      }
+      .meal-row {
+        min-height: 60px;
+      }
+      .meal-body {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .meal-row.locked .meal-body, .meal-row.none .meal-body {
+        cursor: default;
+      }
+      .meal-row .row-detail {
+        font-size: 13px;
+      }
+
+      /* iOS スイッチ */
+      .switch {
+        -webkit-appearance: none;
+        appearance: none;
+        position: relative;
+        flex-shrink: 0;
+        width: 51px;
+        height: 31px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--fill);
+        cursor: pointer;
+        outline: none;
+        transition: background-color 0.25s ease;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 27px;
+        height: 27px;
         border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+        transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
+      }
+      .switch:checked {
+        background: var(--meal, var(--green));
+      }
+      .switch:checked::after {
+        transform: translateX(20px);
+      }
+      .switch:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .meal-row.saving .switch:disabled {
+        opacity: 0.7;
+      }
+      .switch:focus-visible {
+        box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.4);
+      }
+
+      /* 読み込み中 */
+      .loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 48px 0;
+        color: var(--label-2);
+        font-size: 15px;
+      }
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid var(--label-3);
+        border-top-color: var(--label-2);
         animation: spin 0.8s linear infinite;
       }
-
+      .spinner.large {
+        width: 32px;
+        height: 32px;
+        border-width: 3px;
+        border-color: rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+      }
       @keyframes spin {
         to { transform: rotate(360deg); }
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        .bulk-loading-spinner {
-          animation: none;
-          border-top-color: #ffffff;
-        }
-      }
-
-      .bulk-loading-text {
-        color: #ffffff;
-        font-size: 16px;
-        font-weight: bold;
-      }
-
-      /* お問い合わせフォームオーバーレイ */
-      .contact-form-overlay {
+      /* 一括更新中 HUD */
+      .hud-backdrop {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: 10000;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        padding: 20px;
-        box-sizing: border-box;
-      }
-
-      .contact-form-container {
-        background: white;
-        border-radius: 10px;
-        padding: 25px;
-        width: 100%;
-        max-width: 500px;
-        max-height: 90vh;
-        overflow-y: auto;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-      }
-
-      .contact-form-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-      }
-
-      .contact-form-header h3 {
-        margin: 0;
-        color: #333;
-        font-size: 1.4rem;
-      }
-
-      .close-btn {
-        background: none;
-        border: none;
-        font-size: 28px;
-        cursor: pointer;
-        color: #999;
-        padding: 0;
-        width: 35px;
-        height: 35px;
+        inset: 0;
+        z-index: 1000;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 50%;
-        transition: all 0.2s;
       }
-
-      .close-btn:hover {
-        color: #333;
-        background: #f5f5f5;
-      }
-
-      .contact-form .form-group {
-        margin-bottom: 20px;
-      }
-
-      .contact-form label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: #333;
-      }
-
-      .contact-form input,
-      .contact-form textarea,
-      .contact-form select {
-        width: 100%;
-        padding: 12px 15px;
-        border: 1px solid #ddd;
-        border-radius: 6px;
-        font-size: 14px;
-        font-family: inherit;
-        box-sizing: border-box;
-        transition: border-color 0.2s;
-      }
-
-      .contact-form input:focus,
-      .contact-form textarea:focus,
-      .contact-form select:focus {
-        outline: none;
-        border-color: #007bff;
-        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
-      }
-
-      .contact-form textarea {
-        resize: vertical;
-        min-height: 120px;
-      }
-
-      .contact-form .form-actions {
+      .hud {
+        width: 120px;
+        height: 120px;
+        border-radius: 16px;
+        background: rgba(40, 40, 40, 0.8);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        color: #fff;
         display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         gap: 12px;
-        justify-content: flex-end;
-        margin-top: 25px;
+        font-size: 15px;
       }
 
-      @media (max-width: 768px) {
-        .contact-button {
-          padding: 8px 12px;
-          font-size: 12px;
+      /* お問い合わせシート */
+      .sheet-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 900;
+        background: rgba(0, 0, 0, 0.4);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .sheet {
+        width: 100%;
+        max-width: 680px;
+        max-height: 92vh;
+        overflow-y: auto;
+        background: var(--bg);
+        border-radius: 12px 12px 0 0;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      }
+      .sheet-header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 56px;
+        padding: 0 16px;
+        background: var(--bg);
+      }
+      .sheet-title {
+        font-weight: 600;
+      }
+      .sheet-body {
+        padding: 0 16px;
+      }
+      .sheet-body .group:first-child {
+        margin-top: 8px;
+      }
+      .textarea {
+        display: block;
+        width: 100%;
+        min-height: 160px;
+        padding: 12px 16px;
+        border: none;
+        outline: none;
+        resize: vertical;
+        background: transparent;
+        font-size: 17px;
+        line-height: 1.4;
+      }
+      .textarea::placeholder {
+        color: var(--label-3);
+      }
+      .sheet-enter-active, .sheet-leave-active {
+        transition: background-color 0.3s;
+      }
+      .sheet-enter-active .sheet, .sheet-leave-active .sheet {
+        transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      }
+      .sheet-enter, .sheet-leave-to {
+        background-color: rgba(0, 0, 0, 0);
+      }
+      .sheet-enter .sheet, .sheet-leave-to .sheet {
+        transform: translateY(100%);
+      }
+      @media (min-width: 700px) {
+        .sheet-backdrop {
+          align-items: center;
         }
-        
-        .modal-content {
-          padding: 20px;
-          width: 95%;
+        .sheet {
+          max-width: 540px;
+          border-radius: 14px;
+        }
+        .sheet-enter .sheet, .sheet-leave-to .sheet {
+          transform: translateY(40px);
+          opacity: 0;
+        }
+      }
+
+      /* トースト */
+      .toast-container {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(24px + env(safe-area-inset-bottom));
+        z-index: 1100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        pointer-events: none;
+      }
+      .toast {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+        padding: 10px 18px 10px 12px;
+        border-radius: 999px;
+        background: rgba(30, 30, 30, 0.85);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        color: #fff;
+        font-size: 15px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      }
+      .toast-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--green);
+      }
+      .toast.error .toast-icon {
+        background: var(--red);
+      }
+      .toast-enter-active, .toast-leave-active {
+        transition: opacity 0.3s, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      }
+      .toast-enter, .toast-leave-to {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation-duration: 2s; }
+        .switch, .switch::after, .toast-enter-active, .toast-leave-active,
+        .sheet-enter-active .sheet, .sheet-leave-active .sheet {
+          transition: none;
         }
       }
     </style>
   </head>
   <body>    
-    <div id="app" class="container">
-      <div class="app-header">
-        <h1>朝夕食予約システム</h1>
-        <!-- お問い合わせボタン -->
-        <button type="button" @click="isShowed = true" class="contact-button">
-          お問い合わせ
-        </button>
-      </div>
-
-      <!-- お問い合わせフォーム（ログイン前でも開けるようトップレベルに配置） -->
-      <div v-show="isShowed" class="contact-form-overlay">
-        <div class="contact-form-container">
-          <div class="contact-form-header">
-            <h3>お問い合わせ</h3>
-            <button type="button" class="close-btn" @click="isShowed = false">&times;</button>
-          </div>
-
-          <form @submit.prevent="submitContact" class="contact-form">
-            <div class="form-group">
-              <label for="contactType">お問い合わせ種別 *</label>
-              <select
-                id="contactType"
-                v-model="contactForm.type"
-                required>
-                <option value="">選択してください</option>
-                <option value="予約について">予約について</option>
-                <option value="メニューについて">メニューについて</option>
-                <option value="システムの不具合">システムの不具合</option>
-                <option value="その他">その他</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="contactDetail">詳細内容 *</label>
-              <textarea
-                id="contactDetail"
-                v-model="contactForm.detail"
-                required
-                rows="6"
-                placeholder="お問い合わせの詳細をご記入ください"></textarea>
-            </div>
-
-            <div class="form-actions">
-              <button type="button" class="btn-secondary" @click="isShowed = false">キャンセル</button>
-              <button type="submit" class="btn-primary" :disabled="contactSubmitting">
-                {{ contactSubmitting ? '送信中...' : '送信' }}
-              </button>
-            </div>
-          </form>
+    <div id="app" class="app">
+      <!-- ナビゲーションバー -->
+      <header class="nav-bar" :class="{ scrolled: scrolled }">
+        <div class="nav-bar-inner">
+          <span class="nav-bar-title" :class="{ visible: scrolled }">食事予約</span>
+          <button type="button" class="nav-bar-action" @click="isShowed = true">お問い合わせ</button>
         </div>
-      </div>
+      </header>
 
-      <!-- 一括更新中ローディングオーバーレイ -->
-      <div class="bulk-loading-overlay" v-if="bulkUpdating">
-        <div class="bulk-loading-spinner"></div>
-        <div class="bulk-loading-text">更新中...</div>
-      </div>
-           
-      <div class="form-group" v-if="loading">
-        <div class="loading">読み込み中...</div>
-      </div>
-           
-      <div v-else>       
-        <div class="form-group">
-          <label for="userSelect">ユーザー選択:</label>
-          <select id="userSelect" v-model="selectedUserId" @change="userSelected">
-            <option value="">ユーザーを選択してください</option>            
-            <option v-for="user in users" :key="user.userId" :value="user.userId">
-              {{ user.userId }}号室 - {{ user.name }}
-            </option>
-          </select>
+      <main class="content">
+        <h1 class="large-title">食事予約</h1>
+        <p class="subtitle" v-if="isLoggedIn">{{ selectedUserId }}号室・{{ getUserName() }}さん</p>
+
+        <!-- 読み込み中 -->
+        <div class="loading" v-if="loading">
+          <span class="spinner"></span>
+          <span>読み込み中</span>
         </div>
-        
-        <!-- 部屋番号入力フィールド（path parameterがない場合かつユーザー選択後） -->
-        <div class="form-group" v-if="!hasPathParameter && selectedUserId && !roomNumberConfirmed">
-          <label for="roomNumberInput">部屋番号を入力してください:</label>
-          <input 
-            id="roomNumberInput" 
-            type="text" 
-            v-model="inputRoomNumber" 
-            @keyup.enter="confirmRoomNumber"
-            placeholder="例: 101"
-            style="width: 200px; display: inline-block; margin-right: 10px;"
-          />
-          <button @click="confirmRoomNumber" :disabled="!inputRoomNumber.trim()">確認</button>
-          <p style="font-size: 0.9rem; color: #666; margin-top: 5px;">
-            選択されたユーザー: {{ getUserName() }}（{{ selectedUserId }}号室）<br>
-            入力した部屋番号と一致するか確認してください。
-          </p>
-        </div>
-                
-        <div v-if="(hasPathParameter && selectedUserId) || roomNumberConfirmed" class="form-group">
-          <p>{{ getUserName() }}さん！ようこそ！</p>
-          
-          <!-- 月選択ナビゲーション -->
-          <div class="month-navigation">
-            <button @click="prevMonth">&laquo; 前月</button>
-            <div>
-              <h3>{{ currentYear }}年 {{ currentMonth }}月</h3>
-              <div class="bulk-actions">
-                <button @click="bulkUpdateReservations('breakfast', true)" class="bulk-btn">朝食全て予約</button>
-                <button @click="bulkUpdateReservations('breakfast', false)" class="bulk-btn secondary">朝食全て解除</button>
-                <button @click="bulkUpdateReservations('dinner', true)" class="bulk-btn">夕食全て予約</button>
-                <button @click="bulkUpdateReservations('dinner', false)" class="bulk-btn secondary">夕食全て解除</button>
+
+        <template v-else>
+          <!-- ユーザー選択 -->
+          <section class="group" v-if="!isLoggedIn || !hasPathParameter">
+            <div class="group-header">お部屋</div>
+            <div class="card">
+              <label class="row" for="userSelect">
+                <span class="row-title">名前</span>
+                <select id="userSelect" class="row-select" v-model="selectedUserId" @change="userSelected">
+                  <option value="">選択してください</option>
+                  <option v-for="user in users" :key="user.userId" :value="user.userId">
+                    {{ user.userId }}号室　{{ user.name }}
+                  </option>
+                </select>
+                <span class="chevron" aria-hidden="true"></span>
+              </label>
+
+              <!-- 部屋番号確認（URLに部屋番号がない場合） -->
+              <div class="row" v-if="!hasPathParameter && selectedUserId && !roomNumberConfirmed">
+                <label class="row-title" for="roomNumberInput">部屋番号</label>
+                <input
+                  id="roomNumberInput"
+                  class="row-input"
+                  type="text"
+                  inputmode="numeric"
+                  v-model="inputRoomNumber"
+                  @keyup.enter="confirmRoomNumber"
+                  placeholder="例：101"
+                  autocomplete="off"
+                />
+                <button type="button" class="text-button bold" @click="confirmRoomNumber" :disabled="!inputRoomNumber.trim()">確認</button>
               </div>
             </div>
-            <button @click="nextMonth">次月 &raquo;</button>
-          </div>
-          
-          <!-- 締切時間に関する説明 -->
-          <div style="margin: 15px 0; font-size: 0.9rem; text-align: center; padding: 0 10px;">
-            <p style="margin: 5px 0;"><strong>予約締切時間</strong>: 朝食は前日12:00まで、夕食は当日12:00まで</p>
-          </div>
-
-          <!-- カレンダー表示エリア -->
-          <div class="calendar-container" v-if="calendarLoaded && ((hasPathParameter && selectedUserId) || roomNumberConfirmed)">
-            
-            <!-- カレンダーの曜日ヘッダー -->
-            <div class="calendar">
-              <div v-for="(day, index) in weekdays" :key="index" class="weekday-header">{{ day }}</div>
+            <div class="group-footer" v-if="!hasPathParameter && selectedUserId && !roomNumberConfirmed">
+              本人確認のため、お部屋の番号を入力してください。
             </div>
-            
-            <!-- カレンダー本体 -->
-            <div class="calendar" style="margin-top: 1px;">
-              <div v-for="i in offset" :key="'empty-' + i" class="calendar-cell empty-cell"></div>
-              <div v-for="date in monthDates" :key="date" class="calendar-cell">
-                <div class="date-header">{{ getDayFromDate(date) }}</div>
+          </section>
 
-                <div class="meal-section">
-                  <div v-if="groupedBreakfast[date]" class="meal-item">
-                    <div class="meal-title">
-                      <strong>朝食</strong>
-                      <label class="meal-checkbox" :class="{ 'disabled': isBreakfastDisabled(date) }">
-                        <input
-                          type="checkbox"
-                          :checked="groupedBreakfast[date].is_reserved"
-                          @change="handleCheckboxChange(groupedBreakfast[date].id, 'breakfast', $event.target)"
-                          :disabled="isBreakfastDisabled(date) || isSaving('breakfast', groupedBreakfast[date].id)"
-                        />
-                        <span v-if="isBreakfastDeadlinePassed(date)" class="deadline-notice">締切</span>
-                        <span v-else-if="!groupedBreakfast[date].is_active" class="deadline-notice">無効</span>
-                      </label>
-                    </div>
-                    <div class="menu">
-                      {{ groupedBreakfast[date].menu_name }}
-                      <span v-if="groupedBreakfast[date].menu_name && groupedBreakfast[date].menu_calorie !== undefined && groupedBreakfast[date].menu_calorie !== null" class="calorie-info"> ({{ groupedBreakfast[date].menu_calorie }}kcal)</span>
-                    </div>
-                  </div>
-                  <div v-else class="meal-item">
-                    <div class="meal-title">
-                      <strong>朝食</strong>
-                      <span class="unavailable">✗</span>
-                    </div>
-                  </div>
-                  
-                  <hr />
-                  
-                  <div v-if="groupedDinner[date] && !isSaturday(date)" class="meal-item">
-                    <div class="meal-title">
-                      <strong>夕食</strong>
-                      <label class="meal-checkbox" :class="{ 'disabled': isDinnerDisabled(date) }">
-                        <input
-                          type="checkbox"
-                          :checked="groupedDinner[date].is_reserved"
-                          @change="handleCheckboxChange(groupedDinner[date].id, 'dinner', $event.target)"
-                          :disabled="isDinnerDisabled(date) || isSaving('dinner', groupedDinner[date].id)"
-                        />
-                        <span v-if="isDinnerDeadlinePassed(date)" class="deadline-notice">締切</span>
-                        <span v-else-if="!groupedDinner[date].is_active" class="deadline-notice">無効</span>
-                      </label>
-                    </div>
-                    <div class="menu">
-                      {{ groupedDinner[date].menu_name }}
-                      <span v-if="groupedDinner[date].menu_name && groupedDinner[date].menu_calorie !== undefined && groupedDinner[date].menu_calorie !== null" class="calorie-info"> ({{ groupedDinner[date].menu_calorie }}kcal)</span>
-                    </div>
-                  </div>
-                  <div v-else-if="isSaturday(date)" class="meal-item">
-                    <div class="meal-title">
-                      <strong>夕食</strong>
-                      <span class="unavailable">✗</span>
-                    </div>
-                  </div>
-                  <div v-else class="meal-item">
-                    <div class="meal-title">
-                      <strong>夕食</strong>
-                      <span class="unavailable">✗</span>
-                    </div>
+          <template v-if="isLoggedIn">
+            <!-- 月の切り替え -->
+            <div class="month-switcher">
+              <button type="button" class="icon-button" @click="prevMonth" aria-label="前の月">
+                <span class="chevron left" aria-hidden="true"></span>
+              </button>
+              <div class="month-label">
+                {{ currentYear }}年{{ currentMonth }}月
+              </div>
+              <button type="button" class="icon-button" @click="nextMonth" aria-label="次の月">
+                <span class="chevron right" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="text-button today-button" v-if="!isViewingThisMonth" @click="goToThisMonth">今月</button>
+            </div>
+
+            <!-- 表示切り替え -->
+            <div class="segmented" role="tablist">
+              <button type="button" role="tab" :aria-selected="viewMode === 'calendar'" :class="{ active: viewMode === 'calendar' }" @click="viewMode = 'calendar'">カレンダー</button>
+              <button type="button" role="tab" :aria-selected="viewMode === 'list'" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">リスト</button>
+            </div>
+
+            <div class="month-content" :class="'mode-' + viewMode">
+
+            <!-- 月カレンダー -->
+            <section class="group order-calendar" v-if="calendarLoaded && viewMode === 'calendar'">
+              <div class="card month-grid">
+                <div class="weekday" v-for="(day, index) in weekdays" :key="'wd-' + index" :class="{ sun: index === 0, sat: index === 6 }">{{ day }}</div>
+                <div v-for="i in offset" :key="'empty-' + i" class="day-cell empty"></div>
+                <div
+                  v-for="date in monthDates"
+                  :key="'cell-' + date"
+                  class="day-cell"
+                  :class="[dayClasses(date), { selected: date === selectedDate }]">
+                  <button
+                    type="button"
+                    class="day-num"
+                    :aria-label="formatDayLabel(date) + 'のメニューを見る'"
+                    :aria-pressed="date === selectedDate"
+                    @click="selectedDate = date">{{ getDayFromDate(date) }}</button>
+                  <!-- 朝・夕：タップで予約／取消（メニュー名は省略せず表示） -->
+                  <span class="day-meals">
+                    <button
+                      type="button"
+                      v-for="meal in mealTypes"
+                      :key="'m-' + meal.key"
+                      class="meal-chip"
+                      :class="[markClass(date, meal.key), 'meal-' + meal.key]"
+                      :disabled="!canToggle(date, meal.key)"
+                      :aria-pressed="isReserved(date, meal.key)"
+                      :aria-label="formatDayLabel(date) + ' ' + meal.label"
+                      @click="toggleMeal(date, meal.key)">
+                      <span class="mark" :class="markClass(date, meal.key)">{{ meal.label.charAt(0) }}</span>
+                      <span class="chip-menu" v-if="getMeal(date, meal.key) && getMeal(date, meal.key).menu_name">{{ getMeal(date, meal.key).menu_name }}</span>
+                    </button>
+                  </span>
+                </div>
+              </div>
+              <div class="group-footer legend">
+                <span><span class="mark on meal-breakfast">朝</span>朝食を予約</span>
+                <span><span class="mark on meal-dinner">夕</span>夕食を予約</span>
+                <span><span class="mark off">朝</span>未予約</span>
+                <span>「朝」「夕」の欄をタップで予約・取消。日付をタップするとカロリーなどの詳細を表示します。</span>
+              </div>
+            </section>
+
+            <!-- 予約回数 -->
+            <section class="group order-stats" v-if="calendarLoaded">
+              <div class="card stats">
+                <div class="stat">
+                  <div class="stat-label meal-breakfast">朝食</div>
+                  <div class="stat-value">{{ reservedCount.breakfast }}<span class="stat-unit">回</span></div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                  <div class="stat-label meal-dinner">夕食</div>
+                  <div class="stat-value">{{ reservedCount.dinner }}<span class="stat-unit">回</span></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- まとめて操作 -->
+            <section class="group order-bulk" v-if="calendarLoaded">
+              <div class="group-header">まとめて操作</div>
+              <div class="card">
+                <div class="row" v-for="meal in mealTypes" :key="'bulk-' + meal.key">
+                  <span class="row-title">{{ meal.label }}</span>
+                  <div class="row-trailing">
+                    <button type="button" class="pill tinted" @click="bulkUpdateReservations(meal.key, true)">すべて予約</button>
+                    <button type="button" class="pill gray" @click="bulkUpdateReservations(meal.key, false)">すべて取消</button>
                   </div>
                 </div>
               </div>
+              <div class="group-footer">
+                締切：朝食は前日の12:00、夕食は当日の12:00。土曜日の夕食はありません。
+              </div>
+            </section>
+
+            <!-- 日ごとの予約 -->
+            <template v-if="calendarLoaded">
+              <section class="group order-days" v-if="viewMode === 'list' && pastDayCount > 0">
+                <div class="card">
+                  <button type="button" class="row row-button" @click="showPastDays = !showPastDays">
+                    <span class="row-title link">{{ showPastDays ? '過去の日を隠す' : '過去の日を表示' }}</span>
+                    <span class="row-detail" v-if="!showPastDays">{{ pastDayCount }}日</span>
+                  </button>
+                </div>
+              </section>
+
+              <section
+                class="group day order-days"
+                v-for="date in daysToShow"
+                :key="date"
+                :class="dayClasses(date)">
+                <div class="group-header day-header">
+                  <span>{{ formatDayLabel(date) }}</span>
+                  <span class="today-tag" v-if="isToday(date)">今日</span>
+                </div>
+                <div class="card">
+                  <div
+                    class="row meal-row"
+                    v-for="meal in mealTypes"
+                    :key="meal.key"
+                    :class="[mealClasses(date, meal.key), 'meal-' + meal.key]">
+                    <template v-if="getMeal(date, meal.key)">
+                      <label class="meal-body" :for="'sw-' + meal.key + '-' + date">
+                        <span class="row-title">{{ meal.label }}</span>
+                        <span class="row-subtitle" v-if="getMeal(date, meal.key).menu_name">
+                          {{ getMeal(date, meal.key).menu_name }}<template v-if="hasCalorie(getMeal(date, meal.key))">・{{ getMeal(date, meal.key).menu_calorie }}kcal</template>
+                        </span>
+                      </label>
+                      <span class="row-detail" v-if="mealStatusText(date, meal.key)">{{ mealStatusText(date, meal.key) }}</span>
+                      <input
+                        :id="'sw-' + meal.key + '-' + date"
+                        class="switch"
+                        type="checkbox"
+                        role="switch"
+                        :aria-label="formatDayLabel(date) + ' ' + meal.label"
+                        :checked="getMeal(date, meal.key).is_reserved"
+                        @change="handleCheckboxChange(getMeal(date, meal.key).id, meal.key, $event.target)"
+                        :disabled="isMealDisabled(date, meal.key) || isSaving(meal.key, getMeal(date, meal.key).id)"
+                      />
+                    </template>
+                    <template v-else>
+                      <span class="meal-body">
+                        <span class="row-title muted">{{ meal.label }}</span>
+                      </span>
+                      <span class="row-detail">なし</span>
+                    </template>
+                  </div>
+                </div>
+              </section>
+            </template>
+
+            <div class="loading" v-else-if="calendarLoading">
+              <span class="spinner"></span>
+              <span>読み込み中</span>
             </div>
-          </div>
-          
-          <!-- カレンダーデータ読み込み中表示 -->
-          <div v-else-if="calendarLoading && ((hasPathParameter && selectedUserId) || roomNumberConfirmed)" class="loading">
-            カレンダーデータを読み込み中...
-          </div>
+            </div><!-- /.month-content -->
+          </template>
+        </template>
+      </main>
+
+      <!-- お問い合わせ（シート） -->
+      <transition name="sheet">
+        <div v-if="isShowed" class="sheet-backdrop" @click.self="isShowed = false">
+          <form class="sheet" @submit.prevent="submitContact">
+            <div class="sheet-header">
+              <button type="button" class="text-button" @click="isShowed = false">キャンセル</button>
+              <span class="sheet-title">お問い合わせ</span>
+              <button type="submit" class="text-button bold" :disabled="contactSubmitting || !contactForm.type || !contactForm.detail.trim()">
+                {{ contactSubmitting ? '送信中' : '送信' }}
+              </button>
+            </div>
+            <div class="sheet-body">
+              <section class="group">
+                <div class="card">
+                  <label class="row" for="contactType">
+                    <span class="row-title">種別</span>
+                    <select id="contactType" class="row-select" v-model="contactForm.type" required>
+                      <option value="">選択してください</option>
+                      <option value="予約について">予約について</option>
+                      <option value="メニューについて">メニューについて</option>
+                      <option value="システムの不具合">システムの不具合</option>
+                      <option value="その他">その他</option>
+                    </select>
+                    <span class="chevron" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </section>
+              <section class="group">
+                <div class="group-header">内容</div>
+                <div class="card">
+                  <textarea
+                    id="contactDetail"
+                    class="textarea"
+                    v-model="contactForm.detail"
+                    required
+                    rows="6"
+                    placeholder="ご要望やお困りごとをご記入ください"></textarea>
+                </div>
+              </section>
+            </div>
+          </form>
+        </div>
+      </transition>
+
+      <!-- 一括更新中 -->
+      <div class="hud-backdrop" v-if="bulkUpdating">
+        <div class="hud">
+          <span class="spinner large"></span>
+          <span>更新中</span>
         </div>
       </div>
+
+      <!-- トースト -->
+      <transition-group name="toast" tag="div" class="toast-container" aria-live="polite">
+        <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.type">
+          <span class="toast-icon" aria-hidden="true">{{ toast.type === 'error' ? '!' : '✓' }}</span>
+          <span>{{ toast.message }}</span>
+        </div>
+      </transition-group>
     </div>
 
     <script>
@@ -1003,6 +1230,19 @@
           calendarLoaded: false,
           bulkUpdating: false,
           savingIds: {},
+          mealTypes: [
+            { key: 'breakfast', label: '朝食' },
+            { key: 'dinner', label: '夕食' }
+          ],
+          showPastDays: false,
+          viewMode: 'calendar',
+          selectedDate: '',
+          scrolled: false,
+          now: new Date(),
+
+          // トースト通知
+          toasts: [],
+          toastSeq: 0,
           weekdays: ['日', '月', '火', '水', '木', '金', '土'],
           offset: 0,
           monthDates: [],
@@ -1022,7 +1262,179 @@
           },
           contactSubmitting: false
         },
+        computed: {
+          // ログイン（部屋の確認）済みかどうか
+          isLoggedIn: function() {
+            return !!((this.hasPathParameter && this.selectedUserId) || this.roomNumberConfirmed);
+          },
+
+          // 日ごとのカードに出す日付（カレンダー表示では選択中の1日）
+          daysToShow: function() {
+            if (this.viewMode === 'calendar') {
+              return this.selectedDate && this.monthDates.indexOf(this.selectedDate) !== -1 ? [this.selectedDate] : [];
+            }
+            return this.visibleDates;
+          },
+
+          // 表示する日付（過去の日は折りたたみ可能）
+          visibleDates: function() {
+            if (this.showPastDays) return this.monthDates;
+            return this.monthDates.filter(date => !this.isPast(date));
+          },
+
+          // 今月の予約回数
+          reservedCount: function() {
+            let breakfast = 0;
+            let dinner = 0;
+            this.monthDates.forEach(date => {
+              const b = this.getMeal(date, 'breakfast');
+              const d = this.getMeal(date, 'dinner');
+              if (b && b.is_reserved) breakfast++;
+              if (d && d.is_reserved) dinner++;
+            });
+            return { breakfast: breakfast, dinner: dinner };
+          },
+
+          // 今日より前の日数（スマホで折りたたむ対象）
+          pastDayCount: function() {
+            return this.monthDates.filter(date => this.isPast(date)).length;
+          },
+
+          // 今月を表示中かどうか
+          isViewingThisMonth: function() {
+            return this.currentYear === this.now.getFullYear() && this.currentMonth === this.now.getMonth() + 1;
+          }
+        },
         methods: {
+          // トースト通知を表示
+          showToast: function(message, type) {
+            const id = ++this.toastSeq;
+            this.toasts.push({ id: id, message: message, type: type || 'info' });
+            setTimeout(() => {
+              this.toasts = this.toasts.filter(t => t.id !== id);
+            }, type === 'error' ? 5000 : 2500);
+          },
+
+          // 'YYYY-MM-DD' をローカル日付として解釈
+          parseLocalDate: function(dateStr) {
+            const parts = dateStr.split('-').map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+          },
+
+          getDayOfWeek: function(dateStr) {
+            return this.parseLocalDate(dateStr).getDay();
+          },
+
+          isToday: function(dateStr) {
+            return dateStr === this.formatDateLocal(this.now);
+          },
+
+          // 「12月22日（火）」形式
+          formatDayLabel: function(dateStr) {
+            const d = this.parseLocalDate(dateStr);
+            return `${d.getMonth() + 1}月${d.getDate()}日（${this.weekdays[d.getDay()]}）`;
+          },
+
+          hasCalorie: function(meal) {
+            return meal && meal.menu_calorie !== undefined && meal.menu_calorie !== null && meal.menu_calorie !== '';
+          },
+
+          onScroll: function() {
+            this.scrolled = window.scrollY > 40;
+          },
+
+          isPast: function(dateStr) {
+            return dateStr < this.formatDateLocal(this.now);
+          },
+
+          dayClasses: function(dateStr) {
+            const dow = this.getDayOfWeek(dateStr);
+            return {
+              today: this.isToday(dateStr),
+              past: this.isPast(dateStr),
+              sun: dow === 0,
+              sat: dow === 6
+            };
+          },
+
+          // 指定日の食事データ（予約対象外なら null）
+          getMeal: function(dateStr, mealType) {
+            if (mealType === 'breakfast') {
+              return this.groupedBreakfast[dateStr] || null;
+            }
+            if (this.isSaturday(dateStr)) return null; // 土曜の夕食はなし
+            return this.groupedDinner[dateStr] || null;
+          },
+
+          isMealDisabled: function(dateStr, mealType) {
+            return mealType === 'breakfast' ? this.isBreakfastDisabled(dateStr) : this.isDinnerDisabled(dateStr);
+          },
+
+          isMealDeadlinePassed: function(dateStr, mealType) {
+            return mealType === 'breakfast' ? this.isBreakfastDeadlinePassed(dateStr) : this.isDinnerDeadlinePassed(dateStr);
+          },
+
+          mealClasses: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            if (!meal) return { none: true };
+            const inactive = meal.is_active === false;
+            const closed = !inactive && this.isMealDeadlinePassed(dateStr, mealType);
+            return {
+              reserved: meal.is_reserved,
+              locked: inactive || closed,
+              inactive: inactive,
+              closed: closed,
+              saving: this.isSaving(mealType, meal.id)
+            };
+          },
+
+          // カレンダーのマーク（朝・夕）の状態
+          markClass: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            if (!meal || meal.is_active === false) return 'none';
+            return {
+              on: meal.is_reserved,
+              off: !meal.is_reserved,
+              locked: this.isMealDisabled(dateStr, mealType),
+              saving: this.isSaving(mealType, meal.id)
+            };
+          },
+
+          isReserved: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            return !!(meal && meal.is_reserved);
+          },
+
+          canToggle: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            return !!meal && !this.isMealDisabled(dateStr, mealType) && !this.isSaving(mealType, meal.id);
+          },
+
+          // カレンダーのマスから1タップで予約／取消（表示は先に切り替え、失敗したら再読み込みで戻す）
+          toggleMeal: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            if (!meal || !this.canToggle(dateStr, mealType)) return;
+            const next = !meal.is_reserved;
+            meal.is_reserved = next;
+            this.handleCheckboxChange(meal.id, mealType, { checked: next });
+          },
+
+          mealStatusText: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            if (!meal) return 'なし';
+            if (this.isSaving(mealType, meal.id)) return '保存中…';
+            if (meal.is_active === false) return '停止中';
+            if (this.isMealDeadlinePassed(dateStr, mealType)) return '締切';
+            return '';
+          },
+
+          // 今月に戻る
+          goToThisMonth: function() {
+            this.currentYear = this.now.getFullYear();
+            this.currentMonth = this.now.getMonth() + 1;
+            this.loadCalendarData();
+          },
+
           // ユーザーデータ取得
           fetchUsers: function() {
             this.loading = true;           
@@ -1092,7 +1504,7 @@
           // 部屋番号確認処理
           confirmRoomNumber: function() {
             if (!this.inputRoomNumber.trim()) {
-              alert('部屋番号を入力してください。');
+              this.showToast('部屋番号を入力してください。', 'error');
               return;
             }
             
@@ -1100,9 +1512,7 @@
               this.roomNumberConfirmed = true;
               this.loadCalendarData();
             } else {
-              alert('入力された部屋番号が選択されたユーザーの部屋番号と一致しません。\n' +
-                    '選択されたユーザー: ' + this.selectedUserId + '号室\n' +
-                    '入力された部屋番号: ' + this.inputRoomNumber.trim());
+              this.showToast('部屋番号が一致しません。選択したユーザーと部屋番号を確認してください。', 'error');
             }
           },
           
@@ -1137,6 +1547,7 @@
           
           // カレンダーデータの読み込み
           loadCalendarData: function() {
+            this.showPastDays = false;
             this.calendarLoading = true;
             this.calendarLoaded = false;
             
@@ -1154,9 +1565,13 @@
               this.groupedBreakfast = data.groupedBreakfast;
               this.groupedDinner = data.groupedDinner;
               this.menuMap = data.menuMap;
+              const today = this.formatDateLocal(new Date());
+              if (this.monthDates.indexOf(this.selectedDate) === -1) {
+                this.selectedDate = this.monthDates.indexOf(today) !== -1 ? today : (this.monthDates[0] || '');
+              }
               this.calendarLoaded = true;
             } else {
-              alert(data.message);
+              this.showToast(data.message, 'error');
             }
             this.calendarLoading = false;
           },
@@ -1165,7 +1580,7 @@
           handleCalendarError: function(error) {
             console.error('カレンダーデータの取得中にエラーが発生しました:', error);
             this.calendarLoading = false;
-            alert('カレンダーデータの読み込み中にエラーが発生しました。');
+            this.showToast('カレンダーデータの読み込み中にエラーが発生しました。', 'error');
           },
           
           // 日付からその月の日にちを取得
@@ -1285,7 +1700,7 @@
             
             // 有効な日付が一つもない場合
             if (calendarIdsToUpdate.length === 0) {
-              alert('更新可能な日付がありません。すべての日付が締切を過ぎているか無効です。');
+              this.showToast('更新できる日付がありません（すべて締切済みか停止中です）。', 'error');
               this.calendarLoading = false;
               this.bulkUpdating = false;
               return;
@@ -1310,7 +1725,7 @@
           handleBulkUpdateSuccess: function(response, mealType, isReserved) {
             this.bulkUpdating = false;
             if (response.success) {
-              alert(`${response.message}`);
+              this.showToast(response.message, 'success');
               
               // ローカルデータを更新（カレンダーの再読み込みを避けるため）
               const targetGroup = mealType === 'breakfast' ? this.groupedBreakfast : this.groupedDinner;
@@ -1325,7 +1740,7 @@
               
               this.calendarLoading = false;
             } else {
-              alert('処理に失敗しました: ' + response.message);
+              this.showToast('処理に失敗しました：' + response.message, 'error');
               // エラーの場合は最新データを再取得
               this.loadCalendarData();
             }
@@ -1352,9 +1767,9 @@
               if (isDeadlinePassed) {
                 const mealData = mealType === 'breakfast' ? this.groupedBreakfast[date] : this.groupedDinner[date];
                 if (mealData && mealData.is_active === false) {
-                  alert('この日付は無効のため変更できません。');
+                  this.showToast('この日は停止中のため変更できません。', 'error');
                 } else {
-                  alert('締切時間を過ぎているため変更できません。');
+                  this.showToast('締切時間を過ぎているため変更できません。', 'error');
                 }
                 // チェックボックスの状態を元に戻す（:checked は変化しないため手動で戻す）
                 checkboxEl.checked = !isChecked;
@@ -1378,17 +1793,20 @@
                   if (date) {
                     const group = mealType === 'breakfast' ? this.groupedBreakfast : this.groupedDinner;
                     if (group[date]) group[date].is_reserved = isChecked;
+                    const d = this.parseLocalDate(date);
+                    const mealName = mealType === 'breakfast' ? '朝食' : '夕食';
+                    this.showToast(`${d.getMonth() + 1}/${d.getDate()} の${mealName}を${isChecked ? '予約しました' : '取り消しました'}`, 'success');
                   }
                 } else {
                   revert();
-                  alert('予約の更新に失敗しました' + (response && response.message ? ': ' + response.message : ''));
+                  this.showToast('予約の更新に失敗しました' + (response && response.message ? '：' + response.message : ''), 'error');
                   this.loadCalendarData();
                 }
               })
               .withFailureHandler(error => {
                 console.error('予約更新中にエラーが発生しました:', error);
                 revert();
-                alert('通信エラーのため予約を更新できませんでした。もう一度お試しください。');
+                this.showToast('通信エラーのため予約を更新できませんでした。もう一度お試しください。', 'error');
                 this.loadCalendarData();
               })
               .updateReservation(
@@ -1408,6 +1826,7 @@
             
             // 1分ごとに締切状況をチェック
             this.autoUpdateInterval = setInterval(() => {
+              this.now = new Date();
               this.checkAndUpdateDeadlines();
             }, 60000); // 60秒ごと
 
@@ -1512,7 +1931,7 @@
           // お問い合わせを送信
           submitContact: function() {
             if (!this.contactForm.type || !this.contactForm.detail) {
-              alert('お問い合わせの種別と詳細内容を入力してください。');
+              this.showToast('お問い合わせの種別と詳細内容を入力してください。', 'error');
               return;
             }
 
@@ -1532,10 +1951,10 @@
             this.contactSubmitting = false;
 
             if (response.success) {
-              alert('お問い合わせを送信しました。ありがとうございます。');
+              this.showToast('お問い合わせを送信しました。ありがとうございます。', 'success');
               this.closeContactForm();
             } else {
-              alert('送信に失敗しました: ' + response.message);
+              this.showToast('送信に失敗しました：' + response.message, 'error');
             }
           },
 
@@ -1543,7 +1962,7 @@
           handleContactError: function(error) {
             this.contactSubmitting = false;
             console.error('お問い合わせ送信中にエラーが発生しました:', error);
-            alert('送信中にエラーが発生しました。しばらくしてから再試行してください。');
+            this.showToast('送信中にエラーが発生しました。しばらくしてから再試行してください。', 'error');
           }
         },
         // コンポーネント初期化時の処理
@@ -1557,12 +1976,14 @@
             }
           }
           
+          window.addEventListener('scroll', this.onScroll, { passive: true });
           this.fetchUsers();
           this.startAutoUpdate(); // 自動更新開始
         },
         // コンポーネント破棄時の処理
         beforeDestroy: function() {
           this.stopAutoUpdate(); // 自動更新停止
+          window.removeEventListener('scroll', this.onScroll);
         }
       });
     </script>
