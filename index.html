@@ -411,9 +411,6 @@
       .day-cell.empty {
         pointer-events: none;
       }
-      .day-cell:not(.empty):active {
-        background: var(--fill-2);
-      }
       .day-num {
         width: 30px;
         height: 30px;
@@ -443,7 +440,7 @@
       }
       .day-marks {
         display: flex;
-        gap: 2px;
+        gap: 3px;
       }
       .mark {
         display: inline-flex;
@@ -467,6 +464,27 @@
       }
       .mark.none {
         visibility: hidden;
+      }
+      .day-marks .mark {
+        width: 19px;
+        height: 24px;
+        font-size: 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.15s, transform 0.1s;
+      }
+      .day-marks .mark:not(:disabled):active {
+        transform: scale(0.9);
+      }
+      .mark.locked {
+        cursor: default;
+        opacity: 0.45;
+      }
+      .mark.saving {
+        opacity: 0.6;
+      }
+      .day-num {
+        cursor: pointer;
       }
       .day-menus {
         display: none;
@@ -545,6 +563,43 @@
           white-space: nowrap;
           color: var(--label-2);
           background: var(--card);
+        }
+        .day-menu {
+          display: flex;
+          align-items: center;
+          text-align: left;
+          width: 100%;
+          cursor: pointer;
+        }
+        .day-menu:not(:disabled):hover {
+          box-shadow: inset 0 0 0 1px var(--label-3);
+        }
+        .day-menu:disabled {
+          cursor: default;
+        }
+        .day-menu.locked {
+          opacity: 0.55;
+        }
+        .day-menu.saving {
+          opacity: 0.6;
+        }
+        .day-menu .check {
+          flex-shrink: 0;
+          width: 12px;
+          height: 12px;
+          margin-right: 5px;
+          border-radius: 50%;
+          box-shadow: inset 0 0 0 1.5px var(--label-3);
+        }
+        .day-menu.on .check {
+          background: var(--green);
+          box-shadow: none;
+        }
+        .day-menu .menu-name {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
         .day-menu b {
           margin-right: 4px;
@@ -927,32 +982,49 @@
               <div class="card month-grid">
                 <div class="weekday" v-for="(day, index) in weekdays" :key="'wd-' + index" :class="{ sun: index === 0, sat: index === 6 }">{{ day }}</div>
                 <div v-for="i in offset" :key="'empty-' + i" class="day-cell empty"></div>
-                <button
-                  type="button"
+                <div
                   v-for="date in monthDates"
                   :key="'cell-' + date"
                   class="day-cell"
-                  :class="[dayClasses(date), { selected: date === selectedDate }]"
-                  :aria-label="formatDayLabel(date)"
-                  :aria-pressed="date === selectedDate"
-                  @click="selectedDate = date">
-                  <span class="day-num">{{ getDayFromDate(date) }}</span>
+                  :class="[dayClasses(date), { selected: date === selectedDate }]">
+                  <button
+                    type="button"
+                    class="day-num"
+                    :aria-label="formatDayLabel(date) + 'のメニューを見る'"
+                    :aria-pressed="date === selectedDate"
+                    @click="selectedDate = date">{{ getDayFromDate(date) }}</button>
+                  <!-- スマホ：朝・夕を直接タップで予約／取消 -->
                   <span class="day-marks">
-                    <span
+                    <button
+                      type="button"
                       v-for="meal in mealTypes"
                       :key="meal.key"
                       class="mark"
-                      :class="markClass(date, meal.key)">{{ meal.label.charAt(0) }}</span>
+                      :class="markClass(date, meal.key)"
+                      :disabled="!canToggle(date, meal.key)"
+                      :aria-pressed="isReserved(date, meal.key)"
+                      :aria-label="formatDayLabel(date) + ' ' + meal.label"
+                      @click="toggleMeal(date, meal.key)">{{ meal.label.charAt(0) }}</button>
                   </span>
+                  <!-- PC：メニュー名ごとクリックで予約／取消 -->
                   <span class="day-menus">
-                    <span v-for="meal in mealTypes" :key="'m-' + meal.key" class="day-menu" :class="markClass(date, meal.key)"><b>{{ meal.label.charAt(0) }}</b>{{ getMeal(date, meal.key) && getMeal(date, meal.key).menu_name ? getMeal(date, meal.key).menu_name : '—' }}</span>
+                    <button
+                      type="button"
+                      v-for="meal in mealTypes"
+                      :key="'m-' + meal.key"
+                      class="day-menu"
+                      :class="markClass(date, meal.key)"
+                      :disabled="!canToggle(date, meal.key)"
+                      :aria-pressed="isReserved(date, meal.key)"
+                      :aria-label="formatDayLabel(date) + ' ' + meal.label"
+                      @click="toggleMeal(date, meal.key)"><span class="check" aria-hidden="true"></span><b>{{ meal.label.charAt(0) }}</b><span class="menu-name">{{ getMeal(date, meal.key) && getMeal(date, meal.key).menu_name ? getMeal(date, meal.key).menu_name : '—' }}</span></button>
                   </span>
-                </button>
+                </div>
               </div>
               <div class="group-footer legend">
                 <span><span class="mark on">朝</span>予約済み</span>
                 <span><span class="mark off">朝</span>未予約</span>
-                <span>日付をタップすると下で切り替えられます</span>
+                <span>「朝」「夕」をタップで予約・取消。日付をタップするとメニューを表示します。</span>
               </div>
             </section>
 
@@ -1300,7 +1372,31 @@
           markClass: function(dateStr, mealType) {
             const meal = this.getMeal(dateStr, mealType);
             if (!meal || meal.is_active === false) return 'none';
-            return meal.is_reserved ? 'on' : 'off';
+            return {
+              on: meal.is_reserved,
+              off: !meal.is_reserved,
+              locked: this.isMealDisabled(dateStr, mealType),
+              saving: this.isSaving(mealType, meal.id)
+            };
+          },
+
+          isReserved: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            return !!(meal && meal.is_reserved);
+          },
+
+          canToggle: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            return !!meal && !this.isMealDisabled(dateStr, mealType) && !this.isSaving(mealType, meal.id);
+          },
+
+          // カレンダーのマスから1タップで予約／取消（表示は先に切り替え、失敗したら再読み込みで戻す）
+          toggleMeal: function(dateStr, mealType) {
+            const meal = this.getMeal(dateStr, mealType);
+            if (!meal || !this.canToggle(dateStr, mealType)) return;
+            const next = !meal.is_reserved;
+            meal.is_reserved = next;
+            this.handleCheckboxChange(meal.id, mealType, { checked: next });
           },
 
           mealStatusText: function(dateStr, mealType) {
