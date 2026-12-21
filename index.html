@@ -386,11 +386,22 @@
         }
       }
 
+      /* ヘッダー（タイトル＋お問い合わせボタン） */
+      .app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      .app-header h1 {
+        margin: 0;
+        text-align: left;
+      }
+
       /* お問い合わせボタンのスタイル */
       .contact-button {
-        position: fixed;
-        top: 20px;
-        right: 20px;
+        flex-shrink: 0;
         background: #007bff;
         color: white;
         border: none;
@@ -398,8 +409,7 @@
         border-radius: 5px;
         cursor: pointer;
         font-size: 14px;
-        z-index: 9999;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        white-space: nowrap;
         transition: background 0.3s;
       }
 
@@ -756,9 +766,7 @@
 
       @media (max-width: 768px) {
         .contact-button {
-          top: 10px;
-          right: 10px;
-          padding: 8px 15px;
+          padding: 8px 12px;
           font-size: 12px;
         }
         
@@ -771,15 +779,56 @@
   </head>
   <body>    
     <div id="app" class="container">
-      <!-- お問い合わせボタン -->
-      <button 
-        @click="isShowed = true"
-        class="contact-button"
-        style="position: fixed; top: 20px; right: 20px; z-index: 9999; background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-size: 14px; display: inline-block; cursor: pointer;">
-        お問い合わせ
-      </button>
-      
-      <h1>朝夕食予約システム</h1>
+      <div class="app-header">
+        <h1>朝夕食予約システム</h1>
+        <!-- お問い合わせボタン -->
+        <button type="button" @click="isShowed = true" class="contact-button">
+          お問い合わせ
+        </button>
+      </div>
+
+      <!-- お問い合わせフォーム（ログイン前でも開けるようトップレベルに配置） -->
+      <div v-show="isShowed" class="contact-form-overlay">
+        <div class="contact-form-container">
+          <div class="contact-form-header">
+            <h3>お問い合わせ</h3>
+            <button type="button" class="close-btn" @click="isShowed = false">&times;</button>
+          </div>
+
+          <form @submit.prevent="submitContact" class="contact-form">
+            <div class="form-group">
+              <label for="contactType">お問い合わせ種別 *</label>
+              <select
+                id="contactType"
+                v-model="contactForm.type"
+                required>
+                <option value="">選択してください</option>
+                <option value="予約について">予約について</option>
+                <option value="メニューについて">メニューについて</option>
+                <option value="システムの不具合">システムの不具合</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="contactDetail">詳細内容 *</label>
+              <textarea
+                id="contactDetail"
+                v-model="contactForm.detail"
+                required
+                rows="6"
+                placeholder="お問い合わせの詳細をご記入ください"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" @click="isShowed = false">キャンセル</button>
+              <button type="submit" class="btn-primary" :disabled="contactSubmitting">
+                {{ contactSubmitting ? '送信中...' : '送信' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
       <!-- 一括更新中ローディングオーバーレイ -->
       <div class="bulk-loading-overlay" v-if="bulkUpdating">
@@ -843,49 +892,6 @@
             <p style="margin: 5px 0;"><strong>予約締切時間</strong>: 朝食は前日12:00まで、夕食は当日12:00まで</p>
           </div>
 
-          <!-- お問い合わせフォーム -->
-          <div v-show="isShowed" class="contact-form-overlay">
-            <div class="contact-form-container">
-              <div class="contact-form-header">
-                <h3>お問い合わせ</h3>
-                <button type="button" class="close-btn" @click="isShowed = false">&times;</button>
-              </div>
-              
-              <form @submit.prevent="submitContact" class="contact-form">
-                <div class="form-group">
-                  <label for="contactType">お問い合わせ種別 *</label>
-                  <select 
-                    id="contactType"
-                    v-model="contactForm.type" 
-                    required>
-                    <option value="">選択してください</option>
-                    <option value="予約について">予約について</option>
-                    <option value="メニューについて">メニューについて</option>
-                    <option value="システムの不具合">システムの不具合</option>
-                    <option value="その他">その他</option>
-                  </select>
-                </div>
-                
-                <div class="form-group">
-                  <label for="contactDetail">詳細内容 *</label>
-                  <textarea 
-                    id="contactDetail"
-                    v-model="contactForm.detail" 
-                    required
-                    rows="6"
-                    placeholder="お問い合わせの詳細をご記入ください"></textarea>
-                </div>
-                
-                <div class="form-actions">
-                  <button type="button" class="btn-secondary" @click="isShowed = false">キャンセル</button>
-                  <button type="submit" class="btn-primary" :disabled="contactSubmitting">
-                    {{ contactSubmitting ? '送信中...' : '送信' }}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-          
           <!-- カレンダー表示エリア -->
           <div class="calendar-container" v-if="calendarLoaded && ((hasPathParameter && selectedUserId) || roomNumberConfirmed)">
             
@@ -908,8 +914,8 @@
                         <input
                           type="checkbox"
                           :checked="groupedBreakfast[date].is_reserved"
-                          @change="handleCheckboxChange(groupedBreakfast[date].id, 'breakfast', $event.target.checked)"
-                          :disabled="isBreakfastDisabled(date)"
+                          @change="handleCheckboxChange(groupedBreakfast[date].id, 'breakfast', $event.target)"
+                          :disabled="isBreakfastDisabled(date) || isSaving('breakfast', groupedBreakfast[date].id)"
                         />
                         <span v-if="isBreakfastDeadlinePassed(date)" class="deadline-notice">締切</span>
                         <span v-else-if="!groupedBreakfast[date].is_active" class="deadline-notice">無効</span>
@@ -936,8 +942,8 @@
                         <input
                           type="checkbox"
                           :checked="groupedDinner[date].is_reserved"
-                          @change="handleCheckboxChange(groupedDinner[date].id, 'dinner', $event.target.checked)"
-                          :disabled="isDinnerDisabled(date)"
+                          @change="handleCheckboxChange(groupedDinner[date].id, 'dinner', $event.target)"
+                          :disabled="isDinnerDisabled(date) || isSaving('dinner', groupedDinner[date].id)"
                         />
                         <span v-if="isDinnerDeadlinePassed(date)" class="deadline-notice">締切</span>
                         <span v-else-if="!groupedDinner[date].is_active" class="deadline-notice">無効</span>
@@ -996,6 +1002,7 @@
           calendarLoading: false,
           calendarLoaded: false,
           bulkUpdating: false,
+          savingIds: {},
           weekdays: ['日', '月', '火', '水', '木', '金', '土'],
           offset: 0,
           monthDates: [],
@@ -1324,8 +1331,14 @@
             }
           },
           
+          // 保存中かどうか
+          isSaving: function(mealType, calendarId) {
+            return !!this.savingIds[mealType + ':' + calendarId];
+          },
+
           // チェックボックス変更時の処理
-          handleCheckboxChange: function(calendarId, mealType, isChecked) {
+          handleCheckboxChange: function(calendarId, mealType, checkboxEl) {
+            const isChecked = checkboxEl.checked;
             // 締切時間チェック（安全対策として再度フロントエンドでチェック）
             const date = mealType === 'breakfast' 
               ? Object.keys(this.groupedBreakfast).find(key => this.groupedBreakfast[key].id === calendarId)
@@ -1343,14 +1356,41 @@
                 } else {
                   alert('締切時間を過ぎているため変更できません。');
                 }
-                // チェックボックスの状態を元に戻す（Vue.jsが自動的に行う）
+                // チェックボックスの状態を元に戻す（:checked は変化しないため手動で戻す）
+                checkboxEl.checked = !isChecked;
                 return;
               }
             }
-            
+
+            const savingKey = mealType + ':' + calendarId;
+            this.$set(this.savingIds, savingKey, true);
+
+            const revert = () => {
+              checkboxEl.checked = !isChecked;
+              this.$delete(this.savingIds, savingKey);
+            };
+
             google.script.run
-              .withSuccessHandler(this.reservationUpdated)
-              .withFailureHandler(this.handleError)
+              .withSuccessHandler(response => {
+                if (response && response.success) {
+                  this.$delete(this.savingIds, savingKey);
+                  // ローカルデータも更新して画面とサーバーの状態を一致させる
+                  if (date) {
+                    const group = mealType === 'breakfast' ? this.groupedBreakfast : this.groupedDinner;
+                    if (group[date]) group[date].is_reserved = isChecked;
+                  }
+                } else {
+                  revert();
+                  alert('予約の更新に失敗しました' + (response && response.message ? ': ' + response.message : ''));
+                  this.loadCalendarData();
+                }
+              })
+              .withFailureHandler(error => {
+                console.error('予約更新中にエラーが発生しました:', error);
+                revert();
+                alert('通信エラーのため予約を更新できませんでした。もう一度お試しください。');
+                this.loadCalendarData();
+              })
               .updateReservation(
                 this.selectedUserId, 
                 calendarId, 
@@ -1359,16 +1399,6 @@
                 this.currentYear,
                 this.currentMonth
               );
-          },
-        
-          // 予約更新後の処理
-          reservationUpdated: function(response) {
-            if (response.success) {
-              // 予約が正常に更新されました                            
-            } else {
-              alert('予約の更新に失敗しました');             
-              this.loadCalendarData();
-            }
           },
         
           // 自動更新の開始
