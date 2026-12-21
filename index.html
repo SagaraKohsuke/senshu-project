@@ -4,7 +4,7 @@
     <base target="_top">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>朝夕食予約システム</title>
+    <title>泉州会館 食事予約</title>
     <meta name="theme-color" content="#f2f2f7">    
     <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
     <style>
@@ -350,6 +350,32 @@
       .stat-label.meal-breakfast, .stat-label.meal-dinner {
         color: var(--meal);
         font-weight: 600;
+      }
+      .calorie-card {
+        margin-top: 12px;
+        padding-bottom: 12px;
+      }
+      .calorie-value {
+        color: var(--label);
+        font-size: 17px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .calorie-value .stat-unit {
+        margin-left: 3px;
+      }
+      .calorie-bar {
+        display: flex;
+        height: 6px;
+        margin: 2px 16px 0;
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--fill-2);
+      }
+      .calorie-bar-fill {
+        height: 100%;
+        background: var(--meal);
+        transition: width 0.3s ease;
       }
       .stat-divider {
         width: 0.5px;
@@ -931,13 +957,13 @@
       <!-- ナビゲーションバー -->
       <header class="nav-bar" :class="{ scrolled: scrolled }">
         <div class="nav-bar-inner">
-          <span class="nav-bar-title" :class="{ visible: scrolled }">食事予約</span>
+          <span class="nav-bar-title" :class="{ visible: scrolled }">泉州会館</span>
           <button type="button" class="nav-bar-action" @click="isShowed = true">お問い合わせ</button>
         </div>
       </header>
 
       <main class="content">
-        <h1 class="large-title">食事予約</h1>
+        <h1 class="large-title">泉州会館 食事予約</h1>
         <p class="subtitle" v-if="isLoggedIn">{{ selectedUserId }}号室・{{ getUserName() }}さん</p>
 
         <!-- 読み込み中 -->
@@ -1060,6 +1086,24 @@
                   <div class="stat-label meal-dinner">夕食</div>
                   <div class="stat-value">{{ reservedCount.dinner }}<span class="stat-unit">回</span></div>
                 </div>
+              </div>
+              <!-- カロリー -->
+              <div class="card calorie-card">
+                <div class="row">
+                  <span class="row-title">今月のカロリー合計</span>
+                  <span class="row-detail calorie-value">{{ formatNumber(calorieStats.total) }}<span class="stat-unit">kcal</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-title">昨日までに食べた分</span>
+                  <span class="row-detail calorie-value">{{ formatNumber(calorieStats.eaten) }}<span class="stat-unit">kcal</span></span>
+                </div>
+                <div class="calorie-bar" v-if="calorieStats.total > 0" aria-hidden="true">
+                  <span class="calorie-bar-fill meal-breakfast" :style="{ width: (calorieStats.breakfast / calorieStats.total * 100) + '%' }"></span>
+                  <span class="calorie-bar-fill meal-dinner" :style="{ width: (calorieStats.dinner / calorieStats.total * 100) + '%' }"></span>
+                </div>
+              </div>
+              <div class="group-footer">
+                予約している食事のメニューのカロリーを合計しています（朝食 {{ formatNumber(calorieStats.breakfast) }} kcal・夕食 {{ formatNumber(calorieStats.dinner) }} kcal）。<template v-if="calorieStats.missing > 0">カロリー未登録のメニュー{{ calorieStats.missing }}件は含みません。</template>
               </div>
             </section>
 
@@ -1295,6 +1339,26 @@
             return { breakfast: breakfast, dinner: dinner };
           },
 
+          // 予約している食事のカロリー合計
+          calorieStats: function() {
+            const stats = { total: 0, eaten: 0, breakfast: 0, dinner: 0, missing: 0 };
+            this.monthDates.forEach(date => {
+              this.mealTypes.forEach(meal => {
+                const m = this.getMeal(date, meal.key);
+                if (!m || !m.is_reserved) return;
+                const kcal = Number(m.menu_calorie);
+                if (!this.hasCalorie(m) || isNaN(kcal)) {
+                  stats.missing++;
+                  return;
+                }
+                stats.total += kcal;
+                stats[meal.key] += kcal;
+                if (this.isPast(date)) stats.eaten += kcal;
+              });
+            });
+            return stats;
+          },
+
           // 今日より前の日数（スマホで折りたたむ対象）
           pastDayCount: function() {
             return this.monthDates.filter(date => this.isPast(date)).length;
@@ -1337,6 +1401,10 @@
 
           hasCalorie: function(meal) {
             return meal && meal.menu_calorie !== undefined && meal.menu_calorie !== null && meal.menu_calorie !== '';
+          },
+
+          formatNumber: function(n) {
+            return Number(n || 0).toLocaleString('ja-JP');
           },
 
           onScroll: function() {
