@@ -950,6 +950,195 @@
           transition: none;
         }
       }
+      /* 通信中の進捗バー（ナビバー下端） */
+      .progress-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 3px;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      .progress-bar.active {
+        opacity: 1;
+      }
+      .progress-bar::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -40%;
+        width: 40%;
+        border-radius: 999px;
+        background: var(--blue);
+        animation: progress-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes progress-slide {
+        0% { left: -40%; }
+        100% { left: 100%; }
+      }
+
+      /* 通信が遅いときのお知らせ */
+      .slow-banner {
+        position: sticky;
+        top: 44px;
+        z-index: 99;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        max-width: 680px;
+        margin: 8px auto 0;
+        padding: 10px 16px;
+        border-radius: 12px;
+        background: #fff4e0;
+        color: #8a5300;
+        font-size: 14px;
+        width: calc(100% - 32px);
+      }
+      @media (prefers-color-scheme: dark) {
+        .slow-banner { background: #3a2a10; color: #ffcf8a; }
+      }
+      .banner-enter-active, .banner-leave-active {
+        transition: opacity 0.25s, transform 0.25s;
+      }
+      .banner-enter, .banner-leave-to {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      /* 最初の読み込み */
+      .loading-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-top: 24px;
+        padding: 48px 16px;
+        border-radius: var(--radius);
+        background: var(--card);
+        text-align: center;
+      }
+      .loading-title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .loading-note {
+        font-size: 13px;
+        color: var(--label-2);
+      }
+
+      /* カレンダー読み込み中（スケルトン） */
+      .skeleton-card {
+        position: relative;
+        padding: 10px;
+      }
+      .skeleton-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .skeleton-cell {
+        height: 64px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, var(--fill-2) 25%, var(--fill) 50%, var(--fill-2) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.4s ease-in-out infinite;
+      }
+      @keyframes shimmer {
+        0% { background-position: 100% 0; }
+        100% { background-position: -100% 0; }
+      }
+      .skeleton-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      @media (prefers-color-scheme: dark) {
+        .skeleton-label { background: rgba(28, 28, 30, 0.6); }
+      }
+
+      /* スピナーのバリエーション */
+      .spinner.dark {
+        border-color: var(--label-3);
+        border-top-color: var(--blue);
+      }
+      .spinner.tiny {
+        width: 10px;
+        height: 10px;
+        border-width: 1.5px;
+        border-color: rgba(255, 255, 255, 0.4);
+        border-top-color: #fff;
+      }
+      .mark.off .spinner.tiny {
+        border-color: var(--label-3);
+        border-top-color: var(--label-2);
+      }
+      .saving-detail {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--blue);
+      }
+      .saving-detail .spinner {
+        width: 14px;
+        height: 14px;
+        border-top-color: var(--blue);
+      }
+      .icon-button:disabled .chevron {
+        border-color: var(--label-3);
+      }
+
+      /* 保存中の欄はゆっくり点滅させる */
+      .meal-chip.saving {
+        opacity: 1;
+        animation: saving-pulse 1s ease-in-out infinite;
+        box-shadow: inset 0 0 0 1.5px var(--meal);
+      }
+      @keyframes saving-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .meal-chip.saving { animation: none; }
+      }
+
+      /* HUD の文言 */
+      .hud {
+        width: auto;
+        min-width: 160px;
+        max-width: 260px;
+        height: auto;
+        padding: 24px 20px;
+      }
+      .hud-text {
+        font-weight: 600;
+        text-align: center;
+      }
+      .hud-note {
+        font-size: 12px;
+        opacity: 0.75;
+      }
+      .hud-backdrop {
+        background: rgba(0, 0, 0, 0.15);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .progress-bar::before { animation-duration: 3s; }
+        .skeleton-cell { animation: none; }
+      }
     </style>
   </head>
   <body>    
@@ -960,16 +1149,27 @@
           <span class="nav-bar-title" :class="{ visible: scrolled }">泉州会館</span>
           <button type="button" class="nav-bar-action" @click="isShowed = true">お問い合わせ</button>
         </div>
+        <!-- 通信中の進捗バー -->
+        <div class="progress-bar" :class="{ active: isBusy }" role="progressbar" aria-label="通信中" :aria-hidden="!isBusy"></div>
       </header>
+
+      <!-- 通信が遅いときのお知らせ -->
+      <transition name="banner">
+        <div class="slow-banner" v-if="slowNotice" role="status">
+          <span class="spinner"></span>
+          <span>通信に時間がかかっています。そのままお待ちください…</span>
+        </div>
+      </transition>
 
       <main class="content">
         <h1 class="large-title">泉州会館 食事予約</h1>
         <p class="subtitle" v-if="isLoggedIn">{{ selectedUserId }}号室・{{ getUserName() }}さん</p>
 
         <!-- 読み込み中 -->
-        <div class="loading" v-if="loading">
-          <span class="spinner"></span>
-          <span>読み込み中</span>
+        <div class="loading-screen" v-if="loading" role="status">
+          <span class="spinner large dark"></span>
+          <div class="loading-title">読み込んでいます…</div>
+          <div class="loading-note">初回は10秒ほどかかることがあります</div>
         </div>
 
         <template v-else>
@@ -1012,13 +1212,13 @@
           <template v-if="isLoggedIn">
             <!-- 月の切り替え -->
             <div class="month-switcher">
-              <button type="button" class="icon-button" @click="prevMonth" aria-label="前の月">
+              <button type="button" class="icon-button" @click="prevMonth" :disabled="calendarLoading" aria-label="前の月">
                 <span class="chevron left" aria-hidden="true"></span>
               </button>
               <div class="month-label">
                 {{ currentYear }}年{{ currentMonth }}月
               </div>
-              <button type="button" class="icon-button" @click="nextMonth" aria-label="次の月">
+              <button type="button" class="icon-button" @click="nextMonth" :disabled="calendarLoading" aria-label="次の月">
                 <span class="chevron right" aria-hidden="true"></span>
               </button>
               <button type="button" class="text-button today-button" v-if="!isViewingThisMonth" @click="goToThisMonth">今月</button>
@@ -1060,7 +1260,7 @@
                       :aria-pressed="isReserved(date, meal.key)"
                       :aria-label="formatDayLabel(date) + ' ' + meal.label"
                       @click="toggleMeal(date, meal.key)">
-                      <span class="mark" :class="markClass(date, meal.key)">{{ meal.label.charAt(0) }}</span>
+                      <span class="mark" :class="markClass(date, meal.key)"><span v-if="getMeal(date, meal.key) && isSaving(meal.key, getMeal(date, meal.key).id)" class="spinner tiny"></span><template v-else>{{ meal.label.charAt(0) }}</template></span>
                       <span class="chip-menu" v-if="getMeal(date, meal.key) && getMeal(date, meal.key).menu_name">{{ getMeal(date, meal.key).menu_name }}</span>
                     </button>
                   </span>
@@ -1157,7 +1357,8 @@
                           {{ getMeal(date, meal.key).menu_name }}<template v-if="hasCalorie(getMeal(date, meal.key))">・{{ getMeal(date, meal.key).menu_calorie }}kcal</template>
                         </span>
                       </label>
-                      <span class="row-detail" v-if="mealStatusText(date, meal.key)">{{ mealStatusText(date, meal.key) }}</span>
+                      <span class="row-detail saving-detail" v-if="isSaving(meal.key, getMeal(date, meal.key).id)"><span class="spinner"></span>保存中</span>
+                      <span class="row-detail" v-else-if="mealStatusText(date, meal.key)">{{ mealStatusText(date, meal.key) }}</span>
                       <input
                         :id="'sw-' + meal.key + '-' + date"
                         class="switch"
@@ -1180,10 +1381,17 @@
               </section>
             </template>
 
-            <div class="loading" v-else-if="calendarLoading">
-              <span class="spinner"></span>
-              <span>読み込み中</span>
-            </div>
+            <section class="group skeleton-wrap" v-else-if="calendarLoading" role="status">
+              <div class="card skeleton-card">
+                <div class="skeleton-grid" aria-hidden="true">
+                  <span class="skeleton-cell" v-for="i in 35" :key="'sk-' + i"></span>
+                </div>
+                <div class="skeleton-label">
+                  <span class="spinner large dark"></span>
+                  <span>{{ currentYear }}年{{ currentMonth }}月の予約を読み込んでいます…</span>
+                </div>
+              </div>
+            </section>
             </div><!-- /.month-content -->
           </template>
         </template>
@@ -1234,10 +1442,11 @@
       </transition>
 
       <!-- 一括更新中 -->
-      <div class="hud-backdrop" v-if="bulkUpdating">
+      <div class="hud-backdrop" v-if="bulkUpdating || contactSubmitting" role="status">
         <div class="hud">
           <span class="spinner large"></span>
-          <span>更新中</span>
+          <span class="hud-text">{{ contactSubmitting ? '送信しています…' : bulkMessage }}</span>
+          <span class="hud-note">画面を閉じずにお待ちください</span>
         </div>
       </div>
 
@@ -1273,6 +1482,9 @@
           calendarLoading: false,
           calendarLoaded: false,
           bulkUpdating: false,
+          bulkMessage: '更新しています…',
+          slowNotice: false,
+          slowTimer: null,
           savingIds: {},
           mealTypes: [
             { key: 'breakfast', label: '朝食' },
@@ -1307,6 +1519,11 @@
           contactSubmitting: false
         },
         computed: {
+          // 何か通信中かどうか（上部の進捗バー）
+          isBusy: function() {
+            return this.loading || this.calendarLoading || this.bulkUpdating || this.contactSubmitting || Object.keys(this.savingIds).length > 0;
+          },
+
           // ログイン（部屋の確認）済みかどうか
           isLoggedIn: function() {
             return !!((this.hasPathParameter && this.selectedUserId) || this.roomNumberConfirmed);
@@ -1755,6 +1972,7 @@
               return; // キャンセルされた場合
             }
             
+            this.bulkMessage = `${mealName}をすべて${isReserved ? '予約' : '取消'}しています…`;
             this.calendarLoading = true;
             this.bulkUpdating = true;
             
@@ -2031,6 +2249,20 @@
             this.contactSubmitting = false;
             console.error('お問い合わせ送信中にエラーが発生しました:', error);
             this.showToast('送信中にエラーが発生しました。しばらくしてから再試行してください。', 'error');
+          }
+        },
+        watch: {
+          // 5秒以上かかったら「時間がかかっています」を表示
+          isBusy: {
+            immediate: true,
+            handler: function(busy) {
+              clearTimeout(this.slowTimer);
+              if (busy) {
+                this.slowTimer = setTimeout(() => { this.slowNotice = true; }, 5000);
+              } else {
+                this.slowNotice = false;
+              }
+            }
           }
         },
         // コンポーネント初期化時の処理
