@@ -19,6 +19,10 @@
         --fill-2: rgba(118, 118, 128, 0.12);
         --blue: #007aff;
         --green: #34c759;
+        --breakfast: #ff9500;
+        --breakfast-tint: rgba(255, 149, 0, 0.16);
+        --dinner: #5856d6;
+        --dinner-tint: rgba(88, 86, 214, 0.14);
         --red: #ff3b30;
         --radius: 12px;
       }
@@ -34,6 +38,10 @@
           --fill-2: rgba(118, 118, 128, 0.24);
           --blue: #0a84ff;
           --green: #30d158;
+          --breakfast: #ff9f0a;
+          --breakfast-tint: rgba(255, 159, 10, 0.22);
+          --dinner: #5e5ce6;
+          --dinner-tint: rgba(94, 92, 230, 0.28);
           --red: #ff453a;
         }
       }
@@ -339,6 +347,10 @@
         font-weight: 400;
         color: var(--label-2);
       }
+      .stat-label.meal-breakfast, .stat-label.meal-dinner {
+        color: var(--meal);
+        font-weight: 600;
+      }
       .stat-divider {
         width: 0.5px;
         background: var(--separator);
@@ -449,8 +461,17 @@
         font-weight: 600;
         line-height: 1;
       }
+      /* 朝食＝朝日のオレンジ、夕食＝夕暮れのインディゴ */
+      .meal-breakfast {
+        --meal: var(--breakfast);
+        --meal-tint: var(--breakfast-tint);
+      }
+      .meal-dinner {
+        --meal: var(--dinner);
+        --meal-tint: var(--dinner-tint);
+      }
       .mark.on {
-        background: var(--green);
+        background: var(--meal, var(--green));
         color: #fff;
       }
       .mark.off {
@@ -491,7 +512,7 @@
         transition: background-color 0.15s, transform 0.1s;
       }
       .meal-chip.on {
-        background: rgba(52, 199, 89, 0.16);
+        background: var(--meal-tint);
       }
       .meal-chip:not(:disabled):active {
         transform: scale(0.96);
@@ -597,7 +618,7 @@
           background: var(--card);
         }
         .meal-chip.on {
-          background: rgba(52, 199, 89, 0.18);
+          background: var(--meal-tint);
         }
         .meal-chip:not(:disabled):hover {
           box-shadow: inset 0 0 0 1px var(--label-3);
@@ -696,7 +717,7 @@
         transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
       }
       .switch:checked {
-        background: var(--green);
+        background: var(--meal, var(--green));
       }
       .switch:checked::after {
         transform: translateX(20px);
@@ -1008,7 +1029,7 @@
                       v-for="meal in mealTypes"
                       :key="'m-' + meal.key"
                       class="meal-chip"
-                      :class="markClass(date, meal.key)"
+                      :class="[markClass(date, meal.key), 'meal-' + meal.key]"
                       :disabled="!canToggle(date, meal.key)"
                       :aria-pressed="isReserved(date, meal.key)"
                       :aria-label="formatDayLabel(date) + ' ' + meal.label"
@@ -1020,7 +1041,8 @@
                 </div>
               </div>
               <div class="group-footer legend">
-                <span><span class="mark on">朝</span>予約済み</span>
+                <span><span class="mark on meal-breakfast">朝</span>朝食を予約</span>
+                <span><span class="mark on meal-dinner">夕</span>夕食を予約</span>
                 <span><span class="mark off">朝</span>未予約</span>
                 <span>「朝」「夕」の欄をタップで予約・取消。日付をタップするとカロリーなどの詳細を表示します。</span>
               </div>
@@ -1030,12 +1052,12 @@
             <section class="group order-stats" v-if="calendarLoaded">
               <div class="card stats">
                 <div class="stat">
-                  <div class="stat-label">朝食</div>
+                  <div class="stat-label meal-breakfast">朝食</div>
                   <div class="stat-value">{{ reservedCount.breakfast }}<span class="stat-unit">回</span></div>
                 </div>
                 <div class="stat-divider"></div>
                 <div class="stat">
-                  <div class="stat-label">夕食</div>
+                  <div class="stat-label meal-dinner">夕食</div>
                   <div class="stat-value">{{ reservedCount.dinner }}<span class="stat-unit">回</span></div>
                 </div>
               </div>
@@ -1083,7 +1105,7 @@
                     class="row meal-row"
                     v-for="meal in mealTypes"
                     :key="meal.key"
-                    :class="mealClasses(date, meal.key)">
+                    :class="[mealClasses(date, meal.key), 'meal-' + meal.key]">
                     <template v-if="getMeal(date, meal.key)">
                       <label class="meal-body" :for="'sw-' + meal.key + '-' + date">
                         <span class="row-title">{{ meal.label }}</span>
